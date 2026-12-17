@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CircleMarker, MapContainer, Marker, Polygon, Tooltip as LTooltip, useMapEvents } from 'react-leaflet';
 import { BaseTiles } from '@/components/shared/BaseTiles';
@@ -10,6 +10,7 @@ import { Legend } from '@/components/charts/charts';
 import { Badge } from '@/components/ui/badge';
 import { HintWrap } from '@/components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
+import { treePeriod } from '@/services/greenTracker';
 import { useFarmerStore } from '@/stores/farmerStore';
 import { useFormat, useLang, useOrgRows, useOrgSettings, useT } from '@/stores/hooks';
 
@@ -196,5 +197,53 @@ export function TreeList({ trees, showFarmer }: { trees: Tree[]; showFarmer?: bo
       </ul>
       {trees.length > 25 && <Link to="/app/trees" className="text-[13px] font-medium text-brand hover:underline">{t('land.seeAllTrees', { count: trees.length })}</Link>}
     </div>
+  );
+}
+
+/** "Primary monitoring", "Secondary monitoring 2"… for a tree round (round 0 is planting). */
+export function usePeriodLabel() {
+  const { t } = useT();
+  return (round: number, short = false) => {
+    const p = treePeriod(round);
+    const k = short ? 'land.periodShort' : 'land.period';
+    return p.kind === 'PLANTING' ? t(`${k}.PLANTING`) : p.kind === 'PRIMARY' ? t(`${k}.PRIMARY`) : t(`${k}.SECONDARY`, { n: p.seq });
+  };
+}
+
+/** Catches a failure while a dashboard is calculated and says so, instead of showing partial numbers as if they were right. */
+export class SafeSection extends Component<{ children: ReactNode; label: string; retryLabel: string; message: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.warn('dashboard section failed', e); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/5 px-4 py-3 text-[14px] text-ink">
+        <span><span className="font-semibold">{this.props.label}</span> · {this.props.message}</span>
+        <button type="button" className="rounded-ctl border border-line bg-surface px-3 py-1.5 text-[13px] font-medium" onClick={() => this.setState({ failed: false })}>{this.props.retryLabel}</button>
+      </div>
+    );
+  }
+}
+
+/** From / to dates with quick presets; an empty pair means all dates. */
+export function DateRange({ from, to, onChange, label }: { from: string; to: string; onChange: (from: string, to: string) => void; label: string }) {
+  const { t } = useT();
+  const today = new Date().toISOString().slice(0, 10);
+  const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
+  const presets: [string, string, string][] = [['all', '', ''], ['30d', ago(29), today], ['90d', ago(89), today], ['ytd', `${today.slice(0, 4)}-01-01`, today], ['12m', ago(364), today]];
+  const active = presets.find(([, f, tt]) => f === from && tt === to)?.[0];
+  const input = 'h-10 rounded-ctl border border-line bg-surface px-2.5 text-[14px] text-ink';
+  return (
+    <fieldset className="flex flex-wrap items-center gap-2">
+      <legend className="sr-only">{label}</legend>
+      <select value={active ?? 'custom'} onChange={(e) => { const p = presets.find((x) => x[0] === e.target.value); if (p) onChange(p[1], p[2]); }} aria-label={label} className={input}>
+        {presets.map(([k]) => <option key={k} value={k}>{t(`land.range.${k}`)}</option>)}
+        {!active && <option value="custom">{t('land.range.custom')}</option>}
+      </select>
+      <input type="date" value={from} max={to || undefined} onChange={(e) => onChange(e.target.value, to)} aria-label={t('land.range.from')} className={input} />
+      <span className="text-muted" aria-hidden="true">–</span>
+      <input type="date" value={to} min={from || undefined} onChange={(e) => onChange(from, e.target.value)} aria-label={t('land.range.to')} className={input} />
+    </fieldset>
   );
 }

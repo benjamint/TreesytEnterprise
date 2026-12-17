@@ -1,6 +1,6 @@
 import type {
-  ActivityEvent, CarbonProject, DispatchOrder, DueDiligenceStatement, EudrLot, ForestLossZone, Nursery, NurseryBatch, NurseryRound, OrgSettings, Plot, PlotVisit,
-  SeedlingAllocation, SeedlingLot, Tree, TreeState, TreeVisit,
+  ActivityEvent, CarbonProject, DispatchOrder, DueDiligenceStatement, EudrLot, ForestLossZone, Nursery, NurseryBatch, NurseryActivity, NurseryRound, OrgSettings, Plot, PlotVisit,
+  SeedlingAllocation, SeedlingLot, SeedlingMovement, Tree, TreeState, TreeVisit,
 } from '@/types';
 import { nextNumber } from '@/engines/numbering';
 import { NEW_FARM_OFFSET, centroid, decimalsOf, gpsReading, overlapShare, polygonAreaHa, validateGeometry, type LatLng } from '@/engines/geo';
@@ -17,7 +17,7 @@ import { Rng } from './rng';
 
 export interface LandSeed {
   nurseries: Nursery[]; lots: SeedlingLot[]; allocations: SeedlingAllocation[]; trees: Tree[]; plots: Plot[]; lossZones: ForestLossZone[];
-  eudrLots: EudrLot[]; statements: DueDiligenceStatement[]; projects: CarbonProject[]; activity: ActivityEvent[];
+  eudrLots: EudrLot[]; statements: DueDiligenceStatement[]; projects: CarbonProject[]; activity: ActivityEvent[]; movements: SeedlingMovement[];
 }
 
 interface Opts {
@@ -42,7 +42,7 @@ export { NEW_FARM_OFFSET };
 
 export function seedLand(ops: OpsResult, settings: OrgSettings, plots: Plot[], o: Opts): LandSeed {
   const rng = new Rng(o.seed);
-  const out: LandSeed = { nurseries: [], lots: [], allocations: [], trees: [], plots: [], lossZones: [], eudrLots: [], statements: [], projects: [], activity: [] };
+  const out: LandSeed = { nurseries: [], lots: [], allocations: [], trees: [], plots: [], lossZones: [], eudrLots: [], statements: [], projects: [], activity: [], movements: [] };
   const land = settings.land;
   const now = o.today.getTime();
   const iso = (t: number) => new Date(Math.min(t, now - 3_600_000)).toISOString();
@@ -273,6 +273,107 @@ export function seedLand(ops: OpsResult, settings: OrgSettings, plots: Plot[], o
       id: `${o.orgId}_t_${code}`, orgId: o.orgId, createdAt: iso(at), updatedAt: last?.at ?? iso(at), createdBy: by, code, speciesId, farmerId, communityId, plotId, allocationId, plantedAt: day(at), gps,
       state, heightM: last?.heightM ?? (visits.length ? undefined : 0.3), health: last?.health, issues: last?.issues ?? [], round: last?.round ?? 0, lastVisitAt: last?.at, visits,
     };
+  }
+
+  // ---------- Green Tracker sprint: records, CCR, movements, buyers, test data (own random stream) ----------
+  seedGreenTracker();
+
+  function seedGreenTracker() {
+    const g = new Rng(o.seed + 77);
+    const fr = o.lang === 'fr';
+    const people = fr ? ['Adjoua Kouamé', 'Kouassi Yao', 'Aya Koffi', 'Konan N’Guessan'] : ['Abiba Dery', 'Issahaku Naa', 'Fatimatu Kuuire', 'Bayor Sumaila'];
+    // CCR details: captured on the phone for most nurseries; the last one has none yet (added on the web).
+    out.nurseries.forEach((n, i) => {
+      if (i === out.nurseries.length - 1) return;
+      const at = iso(new Date(n.createdAt).getTime() + g.int(1, 10) * DAY);
+      n.ccr = { name: g.pick(people), phone: fr ? `+22507${g.int(10_000_000, 99_999_999)}` : `+23320${g.int(1_000_000, 9_999_999)}`, gender: g.chance(0.5) ? 'F' : 'M', role: fr ? 'Responsable communautaire' : 'Community lead', since: at.slice(0, 10), updatedAt: at, updatedBy: n.createdBy, device: 'mobile' };
+      n.ccrHistory = [{ at, by: n.createdBy, device: 'mobile' }];
+    });
+    // Nursery management records with evidence.
+    out.nurseries.forEach((n, i) => {
+      if (i % 3 === 2) return;
+      const base = new Date(n.batches[0]!.sownAt).getTime();
+      const when = (d: number) => day(Math.min(now - DAY, base + d * DAY));
+      const at = (d: number) => iso(Math.min(now - DAY, base + d * DAY) + 3_600_000);
+      const ev = (kind: 'PHOTO' | 'ATTENDANCE' | 'DOCUMENT', name: string, d: number) => ({ id: `${n.id}_ev${kind}${d}`, kind, name, at: at(d), by: n.createdBy });
+      const list: NurseryActivity[] = [
+        { id: `${n.id}_act1`, type: 'TRAINING', date: when(4), topic: fr ? 'Remplissage des sachets et semis' : 'Filling poly bags and sowing', lead: g.pick(people), attendees: { women: g.int(6, 14), men: g.int(3, 9) }, evidence: [ev('ATTENDANCE', 'attendance-sheet.jpg', 4), ev('PHOTO', 'training.jpg', 4)], at: at(4), by: n.createdBy, device: 'mobile' },
+        { id: `${n.id}_act2`, type: 'CLEANING', date: when(12), area: fr ? 'Allées et zone d’ombrage' : 'Paths and shade area', evidence: [ev('PHOTO', 'cleaning.jpg', 12)], at: at(12), by: n.createdBy, device: 'mobile' },
+        { id: `${n.id}_act3`, type: 'PEST_CONTROL', date: when(28), pest: fr ? 'Termites' : 'Termites', treatment: fr ? 'Cendre et neem' : 'Wood ash and neem extract', batchIds: [n.batches[0]!.id], evidence: [ev('PHOTO', 'pest-control.jpg', 28)], at: at(28), by: n.createdBy, device: 'mobile' },
+        ...(i % 2 === 0 ? [
+          { id: `${n.id}_act4`, type: 'GRAFTING' as const, date: when(35), material: 'SCION' as const, movement: 'RECEIVED' as const, quantity: 120, materialSource: fr ? 'Verger de Kong' : 'Bole mother orchard', evidence: [ev('DOCUMENT', 'delivery-note.pdf', 35)], at: at(35), by: n.createdBy, device: 'web' as const },
+          { id: `${n.id}_act5`, type: 'GRAFTING' as const, date: when(38), material: 'ROOTSTOCK' as const, movement: 'RECEIVED' as const, quantity: 150, materialSource: fr ? 'Pépinière centrale' : 'Central nursery', evidence: [], at: at(38), by: n.createdBy, device: 'mobile' as const },
+          { id: `${n.id}_act6`, type: 'GRAFTING' as const, date: when(42), material: 'SCION' as const, movement: 'USED' as const, quantity: 80, evidence: [ev('PHOTO', 'grafting.jpg', 42)], at: at(42), by: n.createdBy, device: 'mobile' as const },
+        ] : []),
+      ];
+      n.activities = list.filter((a) => a.date <= day(now - DAY));
+    });
+    // Movements on the journey agent's stock: one quantity change, one return to the nursery, one damage.
+    const mv = (m: Omit<SeedlingMovement, 'id' | 'orgId'>) => out.movements.push({ id: `${o.orgId}_mv${out.movements.length + 1}`, orgId: o.orgId, ...m });
+    const given = new Set(out.allocations.filter((x) => x.kind === 'TO_FARMER').flatMap((x) => x.codes));
+    const held = (a: SeedlingAllocation) => a.codes.filter((c) => !given.has(c));
+    const agentAllocs = out.allocations.filter((a) => a.kind === 'TO_AGENT' && held(a).length >= 30);
+    const fromNursery = agentAllocs.find((a) => out.lots.find((l) => l.id === a.lotId)?.source === 'NURSERY');
+    if (fromNursery) {
+      const lot = out.lots.find((l) => l.id === fromNursery.lotId)!;
+      const back = held(fromNursery).slice(-12);
+      const at = iso(now - 9 * DAY);
+      fromNursery.codes = fromNursery.codes.filter((c) => !back.includes(c));
+      fromNursery.history = [...(fromNursery.history ?? []), { at, by: o.officeUserId, from: fromNursery.quantity, to: fromNursery.quantity - back.length, reason: 'RETURNED: Not taken up by farmers' }];
+      fromNursery.quantity -= back.length;
+      lot.returned = back;
+      const n = out.nurseries.find((x) => x.id === lot.nurseryId)!;
+      const b = n.batches.find((x) => x.id === lot.batchId)!;
+      b.disbursed -= back.length;
+      mv({ at, by: o.officeUserId, kind: 'RETURNED', speciesId: lot.speciesId, quantity: back.length, codes: back, allocationId: fromNursery.id, lotId: lot.id, nurseryId: n.id, batchId: b.id, agentId: fromNursery.agentId, reason: fr ? 'Non distribués aux producteurs' : 'Not taken up by farmers', device: 'mobile' });
+      act('nursery', n.id, 'seedling.returned', { quantity: back.length }, o.officeUserId, at, 'mobile');
+    }
+    const other = agentAllocs.find((a) => a !== fromNursery);
+    if (other) {
+      const lot = out.lots.find((l) => l.id === other.lotId)!;
+      const bad = held(other).slice(-5);
+      const at = iso(now - 6 * DAY);
+      other.codes = other.codes.filter((c) => !bad.includes(c));
+      other.history = [...(other.history ?? []), { at, by: o.officeUserId, from: other.quantity, to: other.quantity - bad.length, reason: 'DAMAGED: Crushed in transport' }];
+      other.quantity -= bad.length;
+      lot.writtenOff = bad;
+      mv({ at, by: o.officeUserId, kind: 'DAMAGED', speciesId: lot.speciesId, quantity: bad.length, codes: bad, allocationId: other.id, lotId: lot.id, nurseryId: lot.nurseryId, agentId: other.agentId, reason: fr ? 'Écrasés pendant le transport' : 'Crushed in transport', device: 'web' });
+      // An earlier increase on the same assignment.
+      const at2 = iso(new Date(other.createdAt).getTime() + DAY);
+      other.history = [{ at: at2, by: o.officeUserId, from: other.quantity - 10, to: other.quantity, reason: fr ? 'Communauté supplémentaire' : 'Extra community added' }, ...(other.history ?? [])];
+      mv({ at: at2, by: o.officeUserId, kind: 'ADJUSTED', speciesId: lot.speciesId, quantity: 10, codes: [], allocationId: other.id, lotId: lot.id, nurseryId: lot.nurseryId, agentId: other.agentId, from: other.quantity - 10, to: other.quantity, reason: fr ? 'Communauté supplémentaire' : 'Extra community added', device: 'web' });
+    }
+    // Buyers: one sale with proof of payment, one older sale still waiting for its proof.
+    const outCodes = new Set(out.allocations.filter((a) => a.kind !== 'TO_FARMER' || !a.agentId).flatMap((a) => a.codes));
+    const ext = out.lots.filter((l) => l.source === 'EXTERNAL');
+    ext.forEach((lot, i) => {
+      const free = lot.codes.filter((c) => !outCodes.has(c) && !(lot.writtenOff ?? []).includes(c));
+      const qty = Math.min(free.length, i === 0 ? 40 : 25);
+      if (qty <= 0) return;
+      const at = now - (i === 0 ? 12 : 30) * DAY;
+      const codes = free.slice(0, qty);
+      const currency = lot.cost?.currency ?? 'GHS';
+      const a = allocate({
+        kind: 'TO_BUYER', speciesId: lot.speciesId, quantity: qty, codes, lotId: lot.id, createdBy: o.officeUserId, at, device: 'web',
+        buyer: i === 0 ? { name: fr ? 'Coopérative Agro-Forêt de Korhogo' : 'Tamale Agroforestry Cooperative', kind: 'ORGANISATION', phone: fr ? '+225 07 48 21 30 55' : '+233 24 410 2277', location: fr ? 'Korhogo' : 'Tamale', contact: g.pick(people) } : { name: g.pick(people), kind: 'INDIVIDUAL', phone: fr ? '+225 05 61 72 18 40' : '+233 20 318 5560' },
+        payment: { amountMinor: qty * (currency === 'XOF' ? 400 : 800), currency, method: i === 0 ? 'MOBILE_MONEY' : 'CASH', reference: i === 0 ? `MM-${g.int(100000, 999999)}` : undefined, paidAt: day(at), proof: i === 0 ? { name: 'momo-receipt.jpg', at: iso(at), by: o.officeUserId } : undefined },
+      });
+      mv({ at: a.createdAt, by: o.officeUserId, kind: 'ASSIGNED', speciesId: lot.speciesId, quantity: qty, codes, allocationId: a.id, lotId: lot.id, buyerName: a.buyer!.name, device: 'web' });
+      act('seedlingLot', lot.id, 'seedling.toBuyer', { quantity: qty, name: a.buyer!.name }, o.officeUserId, a.createdAt);
+    });
+    // Test records left in production by an early field trial (around Accra, far from any community).
+    if (!fr) {
+      const sp = species[0]!;
+      const by = o.officeUserId;
+      for (let k = 0; k < 6; k++) {
+        const at = now - (40 + k) * DAY;
+        const code = `TEST-${String(k + 1).padStart(4, '0')}`;
+        const f = ops.farmers[k % ops.farmers.length]!;
+        const t = tree(code, sp.id, f.id, f.communityId, undefined, '', at, [5.6037 + k * 0.0011, -0.187 + k * 0.0009], by);
+        t.review = { status: 'SUSPECTED', reasons: ['code', 'farFromCommunity'], at: iso(now - 2 * DAY), by: o.officeUserId };
+        out.trees.push(t);
+      }
+    }
   }
 
   // ---------- EUDR lots and statements: cocoa dispatches with their plots ----------

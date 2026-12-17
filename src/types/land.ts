@@ -58,6 +58,58 @@ export interface Nursery extends OrgEntity {
   agreement?: { name: string; at: string; by: string };
   status: 'ACTIVE' | 'CLOSED';
   device?: 'web' | 'mobile';
+  /** CCR details: captured on the phone, added or corrected on the web. */
+  ccr?: CcrDetails;
+  /** Earlier CCR values, newest last, so a correction never loses what was there. */
+  ccrHistory?: { at: string; by: string; device: 'web' | 'mobile'; before?: CcrDetails }[];
+  /** Nursery management records: training, pest and disease control, cleaning, grafting materials. */
+  activities?: NurseryActivity[];
+}
+
+export interface CcrDetails {
+  name: string;
+  phone: string;
+  gender?: 'M' | 'F';
+  idNumber?: string;
+  role?: string;
+  since?: string;
+  notes?: string;
+  updatedAt: string;
+  updatedBy: string;
+  device: 'web' | 'mobile';
+}
+
+export type NurseryActivityType = 'TRAINING' | 'PEST_CONTROL' | 'CLEANING' | 'GRAFTING' | 'OTHER';
+
+export interface NurseryEvidence { id: string; kind: 'PHOTO' | 'ATTENDANCE' | 'DOCUMENT'; name: string; at: string; by: string }
+
+export interface NurseryActivity {
+  id: string;
+  type: NurseryActivityType;
+  date: string;
+  /** Who carried it out or led it (free text, e.g. the trainer). */
+  lead?: string;
+  notes?: string;
+  /** Training: topic and attendance. */
+  topic?: string;
+  attendees?: { women: number; men: number };
+  /** Pest and disease control. */
+  pest?: string;
+  treatment?: string;
+  batchIds?: string[];
+  /** Cleaning. */
+  area?: string;
+  /** Grafting materials. */
+  material?: 'SCION' | 'ROOTSTOCK';
+  movement?: 'RECEIVED' | 'USED';
+  quantity?: number;
+  materialSource?: string;
+  evidence: NurseryEvidence[];
+  at: string;
+  by: string;
+  device: 'web' | 'mobile';
+  /** Corrections: what the record looked like before each edit. */
+  edits?: { at: string; by: string; before: Omit<NurseryActivity, 'edits'> }[];
 }
 
 // ---------------------------------------------------------------- Seedlings (I2)
@@ -77,9 +129,25 @@ export interface SeedlingLot extends OrgEntity {
   codeFrom: string;
   codeTo: string;
   codes: string[];
+  /** Codes written off as damaged (no longer available to give out). */
+  writtenOff?: string[];
+  /** Codes returned to the nursery they came from (back in its stock, not in this lot). */
+  returned?: string[];
 }
 
-export type AllocationKind = 'TO_AGENT' | 'TO_FARMER' | 'TO_COMPANY';
+export type AllocationKind = 'TO_AGENT' | 'TO_FARMER' | 'TO_COMPANY' | 'TO_BUYER';
+
+export interface SeedlingBuyer { name: string; kind: 'INDIVIDUAL' | 'ORGANISATION'; phone?: string; location?: string; contact?: string }
+
+export interface SeedlingPayment {
+  amountMinor: number;
+  currency: string;
+  method: 'CASH' | 'MOBILE_MONEY' | 'BANK' | 'OTHER';
+  reference?: string;
+  paidAt: string;
+  /** Receipt, transfer slip or mobile-money screenshot. */
+  proof?: { name: string; at: string; by: string };
+}
 
 export interface SeedlingAllocation extends OrgEntity {
   kind: AllocationKind;
@@ -97,6 +165,39 @@ export interface SeedlingAllocation extends OrgEntity {
   toOrgId?: string;
   consent?: { status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; at?: string; by?: string };
   device?: 'web' | 'mobile';
+  /** Seedlings sold or given to a buyer, with the payment and its proof. */
+  buyer?: SeedlingBuyer;
+  payment?: SeedlingPayment;
+  /** Quantity changes after the first assignment: previous and new quantity. */
+  history?: { at: string; by: string; from: number; to: number; reason?: string }[];
+}
+
+/** Everything that changes who holds seedlings after they leave the lot (PRD Green Tracker C, change 5). */
+export type SeedlingMovementKind = 'ASSIGNED' | 'ADJUSTED' | 'RETURNED' | 'RECALLED' | 'DAMAGED' | 'UNASSIGNED' | 'MOVED';
+
+export interface SeedlingMovement {
+  id: string;
+  orgId: string;
+  at: string;
+  by: string;
+  kind: SeedlingMovementKind;
+  speciesId: string;
+  /** Seedlings affected (always positive). */
+  quantity: number;
+  codes: string[];
+  allocationId?: string;
+  lotId?: string;
+  nurseryId?: string;
+  batchId?: string;
+  agentId?: string;
+  /** For a move between agents. */
+  toAgentId?: string;
+  buyerName?: string;
+  /** Quantity on the assignment before and after (adjustments). */
+  from?: number;
+  to?: number;
+  reason?: string;
+  device: 'web' | 'mobile';
 }
 
 // ---------------------------------------------------------------- Trees (I3)
@@ -138,7 +239,12 @@ export interface Tree extends OrgEntity {
   round: number;
   lastVisitAt?: string;
   visits: TreeVisit[];
+  /** Flagged as possible test or dummy data: shown with a flag until someone verifies it. */
+  review?: { status: 'SUSPECTED' | 'GENUINE'; reasons: string[]; at: string; by?: string };
 }
+
+/** A tree confirmed as test data and taken out of production views (kept so it can be restored). */
+export interface RemovedTree extends Tree { removedAt: string; removedBy: string; removalReason: string }
 
 // ---------------------------------------------------------------- Plots (I4)
 

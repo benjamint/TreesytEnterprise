@@ -19,6 +19,11 @@ export interface OutboxItem {
   /** Set when the last sync attempt hit a conflict or an error. */
   status?: 'conflict' | 'error';
   error?: string;
+  /** Sync attempts so far and the last one (an item is never dropped after a failure). */
+  attempts?: number;
+  lastTriedAt?: string;
+  /** Same type + same content as another save: used to stop repeat submissions. */
+  fingerprint?: string;
 }
 
 export type OutboxType =

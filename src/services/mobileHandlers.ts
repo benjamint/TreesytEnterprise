@@ -121,10 +121,11 @@ registerSyncHandler('agentRepayment', {
 });
 
 // ---- M9 trees and land
-registerSyncHandler('nursery', { apply: (i) => createNursery({ ...(i.payload as NurseryInput), device: 'mobile' }) });
-registerSyncHandler('nurseryRound', { apply: (i) => { const p = i.payload as { nurseryId: string; roundId: string; values: NurseryRoundValues[]; photos: string[] }; return recordRound(p.nurseryId, p.roundId, p.values, { photos: p.photos, actorId: i.userId, device: 'mobile' }); } });
-registerSyncHandler('seedlingAllocation', { apply: (i) => assignToFarmer({ ...(i.payload as FarmerAllocationInput), device: 'mobile' }) });
-registerSyncHandler('treeVisit', { apply: (i) => { const p = i.payload as { treeId: string } & VisitInput; return recordTreeVisit(p.treeId, { ...p, actorId: i.userId, device: 'mobile' }); } });
+const photoCount = (i: { payload: unknown }) => ({ photos: ((i.payload as { photos?: string[]; images?: string[] }).photos ?? (i.payload as { images?: string[] }).images ?? []).length });
+registerSyncHandler('nursery', { apply: (i) => createNursery({ ...(i.payload as NurseryInput), device: 'mobile' }), parts: photoCount });
+registerSyncHandler('nurseryRound', { apply: (i) => { const p = i.payload as { nurseryId: string; roundId: string; values: NurseryRoundValues[]; photos: string[] }; return recordRound(p.nurseryId, p.roundId, p.values, { photos: p.photos, actorId: i.userId, device: 'mobile' }); }, parts: photoCount });
+registerSyncHandler('seedlingAllocation', { apply: (i) => assignToFarmer({ ...(i.payload as FarmerAllocationInput), device: 'mobile' }), parts: () => ({ farmers: 1 }) });
+registerSyncHandler('treeVisit', { apply: (i) => { const p = i.payload as { treeId: string } & VisitInput; return recordTreeVisit(p.treeId, { ...p, actorId: i.userId, device: 'mobile' }); }, parts: photoCount });
 registerSyncHandler('plot', { apply: (i) => savePlot({ ...(i.payload as PlotInput), device: 'mobile' }) });
 registerSyncHandler('plotVisit', { apply: (i) => { const p = i.payload as { plotId: string; answers: Record<string, boolean | string>; photos: string[] }; return recordPlotVisit(p.plotId, { ...p, actorId: i.userId, device: 'mobile' }); } });
 

@@ -205,7 +205,7 @@ export function usePeriodLabel() {
   const { t } = useT();
   return (round: number, short = false) => {
     const p = treePeriod(round);
-    const k = short ? 'land.periodShort' : 'land.period';
+    const k = short ? 'land.mPeriodShort' : 'land.mPeriod';
     return p.kind === 'PLANTING' ? t(`${k}.PLANTING`) : p.kind === 'PRIMARY' ? t(`${k}.PRIMARY`) : t(`${k}.SECONDARY`, { n: p.seq });
   };
 }

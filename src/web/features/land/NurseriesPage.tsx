@@ -17,12 +17,14 @@ import { Checkbox, Field } from '@/components/shared/Field';
 import { DetailDrawer, Facts, FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
 import { HBars, Lines } from '@/components/charts/charts';
 import { addBatch, createNursery, nextRound, nurseryTotals, recordRound, roundsDue, setNurseryAgreement } from '@/services/landService';
+import { latestNurseryEvent, nurseryInPeriod, nurseryRates } from '@/services/greenTracker';
 import { cn } from '@/lib/utils';
 import { useLandStore } from '@/stores/landStore';
 import { useActor, useFormat, useOrgRows, useOrgSettings, useT } from '@/stores/hooks';
 import { ActivityFeed, useLookups } from '@/web/features/people/shared';
 import { mono } from '@/web/features/buying/common';
-import { LandMap, useLandLookups } from './shared';
+import { DateRange, LandMap, SafeSection, useLandLookups } from './shared';
+import { CcrTab, ManagementTab, NurseryHistory, NurserySeedlingsTab } from './NurseryRecords';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const roundLabel = (r: Pick<NurseryRound, 'kind' | 'seq'>, t: (k: string, o?: Record<string, unknown>) => string) => (r.kind === 'PRIMARY' ? t('land.round.PRIMARY') : t('land.round.SECONDARY', { n: r.seq }));
@@ -33,8 +35,18 @@ export function NurseriesPage() {
   const f = useFormat();
   const lk = useLookups();
   const ll = useLandLookups();
-  const rows = useOrgRows(useLandStore((s) => s.nurseries));
+  const all = useOrgRows(useLandStore((s) => s.nurseries));
+  const lots = useLandStore((s) => s.lots);
+  const movements = useLandStore((s) => s.movements);
   const [openId, open, close] = useDrawerParam();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [agent, setAgent] = useState('');
+  const years = useMemo(() => [...new Set(all.flatMap((n) => [n.createdAt.slice(0, 4), ...n.batches.map((b) => b.sownAt.slice(0, 4)), ...(n.activities ?? []).map((a) => a.date.slice(0, 4))]))].sort().reverse(), [all]);
+  const year = from.length === 10 && from.endsWith('-01-01') && to === `${from.slice(0, 4)}-12-31` ? from.slice(0, 4) : '';
+  // Change 2: a nursery counts for the period when it did something in it, not only when it was registered in it.
+  const rows = useMemo(() => all.filter((n) => nurseryInPeriod(n, { from: from || undefined, to: to || undefined, agentId: agent || undefined }, lots)), [all, from, to, agent, lots]);
+  const scoped = !!(from || to || agent);
   const [q, setQ] = useState('');
   const [view, setView] = useState<'all' | 'due' | 'noAgreement'>('all');
   const [community, setCommunity] = useState('');
@@ -44,15 +56,16 @@ export function NurseriesPage() {
   const inView = (n: Nursery, v: typeof view) => v === 'all' || (v === 'due' ? roundsDue(n).length > 0 : !n.agreement);
   const query = q.trim().toLowerCase();
   const shown = rows.filter((n) => inView(n, view) && (!community || n.communityId === community) && (!query || [n.name, n.code, n.representative.name].some((x) => x.toLowerCase().includes(query))));
-  const totals = nurseryTotals({ batches: rows.flatMap((n) => n.batches) });
+  // One calculation for every view (germinated ÷ potted, alive ÷ germinated), so the figures always agree.
+  const totals = nurseryRates(rows);
   const bySpecies = ll.species.map((s) => ({ label: ll.speciesName(s.id), value: rows.flatMap((n) => n.batches).filter((b) => b.speciesId === s.id).reduce((a, b) => a + b.alive, 0) })).filter((x) => x.value > 0);
   // Germinated and alive seedlings recorded per period.
   const history = useMemo(() => {
     const key = (iso: string) => (period === 'day' ? iso.slice(0, 10) : period === 'month' ? iso.slice(0, 7) : iso.slice(0, 4));
     const m = new Map<string, { germinated: number; alive: number }>();
-    for (const b of rows.flatMap((n) => n.batches)) for (const h of b.history) { const k = key(h.at); const x = m.get(k) ?? { germinated: 0, alive: 0 }; x.germinated += h.germinated; x.alive += h.alive; m.set(k, x); }
+    for (const b of rows.flatMap((n) => n.batches)) for (const h of b.history) { if ((from && h.at.slice(0, 10) < from) || (to && h.at.slice(0, 10) > to)) continue; const k = key(h.at); const x = m.get(k) ?? { germinated: 0, alive: 0 }; x.germinated += h.germinated; x.alive += h.alive; m.set(k, x); }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12).map(([k, x]) => ({ label: period === 'month' ? f.date(`${k}-15`, 'MMM yy') : period === 'day' ? f.date(k, 'd MMM') : k, ...x }));
-  }, [rows, period, f]);
+  }, [rows, period, f, from, to]);
   const columns = useMemo<ColumnDef<Nursery, unknown>[]>(() => [
     { id: 'code', header: t('col.number'), accessorKey: 'code', cell: (c) => mono(c.getValue() as string) },
     { id: 'name', header: t('land.nursery'), accessorKey: 'name', cell: (c) => <span className="font-medium text-ink">{c.getValue() as string}</span> },
@@ -65,13 +78,23 @@ export function NurseriesPage() {
     { id: 'germ', header: t('land.germinationPct'), accessorFn: (n) => nurseryTotals(n).germinationPct, cell: (c) => `${f.number(c.getValue() as number)}%` },
     { id: 'surv', header: t('land.survivalPct'), accessorFn: (n) => nurseryTotals(n).survivalPct, cell: (c) => `${f.number(c.getValue() as number)}%` },
     { id: 'next', header: t('land.nextRound'), accessorFn: (n) => nextRound(n)?.dueDate ?? '', cell: (c) => { const r = nextRound(c.row.original); if (!r) return <span className="text-muted">{'—'}</span>; const late = r.dueDate < today(); return <span className="flex items-center gap-1.5 whitespace-nowrap">{roundLabel(r, t)} · {f.date(r.dueDate, 'd MMM')}{late && <Badge tone="danger">{t('land.overdue')}</Badge>}</span>; } },
+    { id: 'latest', header: t('land.latestCol'), accessorFn: (n) => latestNurseryEvent(n, lots, movements)?.at ?? '', cell: (c) => { const e = latestNurseryEvent(c.row.original, lots, movements); return e ? <span className="whitespace-nowrap"><span className="block text-ink">{t(`land.evKind.${e.kind}`)}</span><span className="text-[12px] text-muted">{f.date(e.at)}</span></span> : '—'; } },
+    { id: 'ccr', header: t('land.ccr.col'), accessorFn: (n) => n.ccr?.name ?? '', cell: (c) => (c.getValue() ? (c.getValue() as string) : <Badge tone="warningOutline">{t('land.ccr.missing')}</Badge>) },
     { id: 'rep', header: t('land.representative'), accessorFn: (n) => n.representative.name },
-  ], [t, f, lk]);
+  ], [t, f, lk, lots, movements]);
   const current = rows.find((n) => n.id === openId);
   return (
     <>
       <PageHeader eyebrow={t('nav.section.trees')} title={t('nav.nurseries')} description={t('pages.nurseries')}
         primary={<PermissionGate permission="nurseries.create"><Button onClick={() => setCreating(true)}><Plus /> {t('land.newNursery')}</Button></PermissionGate>} />
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-3 shadow-soft">
+        <select value={year} onChange={(e) => { const y = e.target.value; setFrom(y ? `${y}-01-01` : ''); setTo(y ? `${y}-12-31` : ''); }} aria-label={t('land.year')} className="h-10 rounded-ctl border border-line bg-surface px-3 text-[14px]"><option value="">{t('land.allYears')}</option>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+        <DateRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} label={t('land.dateRange')} />
+        <select value={agent} onChange={(e) => setAgent(e.target.value)} aria-label={t('col.agent')} className="h-10 rounded-ctl border border-line bg-surface px-3 text-[14px]"><option value="">{t('land.allAgents')}</option>{[...new Set(all.map((n) => n.agentId).filter(Boolean))].map((id) => <option key={id} value={id}>{lk.agent(id)}</option>)}</select>
+        {scoped && <Button variant="ghost" size="sm" onClick={() => { setFrom(''); setTo(''); setAgent(''); }}>{t('table.clearFilters')}</Button>}
+        <span className="ml-auto text-[13px] text-muted" aria-live="polite">{scoped ? t('land.nurseriesActive', { count: rows.length, total: all.length }) : t('land.nurseriesAll', { count: all.length })}</span>
+      </div>
+      {scoped && rows.length === 0 ? <div className="mb-5 rounded-card border border-dashed border-line bg-surface px-6 py-8 text-center"><p className="text-[15px] font-semibold text-ink">{t('land.noNurseryActivity')}</p><p className="mt-1 text-[14px] text-muted">{t('land.tryWider')}</p></div> : <SafeSection label={t('nav.nurseries')} message={t('land.calcFailed')} retryLabel={t('land.retry')}>
       <div className="mb-5 stat-strip grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t('nav.nurseries')} value={f.number(rows.length)} hint={t('land.roundsDueN', { count: rows.filter((n) => roundsDue(n).length).length })} icon={Sprout} />
         <StatCard label={t('land.germinationPct')} value={`${f.number(totals.germinationPct)}%`} hint={t('land.ofPotted', { n: f.number(totals.potted) })} />
@@ -87,13 +110,14 @@ export function NurseriesPage() {
         </section>
         <section className="rounded-card border border-line bg-surface p-5 shadow-soft"><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.aliveBySpecies')}</h3>{bySpecies.length ? <HBars data={bySpecies} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noBatches')}</TabEmpty>}</section>
       </div>
+      </SafeSection>}
       <FilterBar search={q} onSearch={setQ} placeholder={t('land.searchNurseries')}
         views={(['all', 'due', 'noAgreement'] as const).map((v) => ({ key: v, label: t(`land.nView.${v}`), active: view === v, onSelect: () => setView(v), count: rows.filter((n) => inView(n, v)).length }))}
         filters={[{ key: 'community', label: t('col.community'), value: community, onChange: setCommunity, options: [...new Set(rows.map((n) => n.communityId))].map((c) => ({ value: c, label: lk.community(c) })) }]}
         onClear={() => { setQ(''); setCommunity(''); setView('all'); }}
         extra={<ModeToggle mode={mode} onMode={setMode} />} />
       {mode === 'list'
-        ? <DataTable columns={columns} data={shown} onRowClick={(n) => open(n.id)} activeId={openId} getRowId={(n) => n.id} empty={t('land.noNurseries')} exportCsv={{ fileName: 'nurseries.csv', columns: [{ header: t('col.number'), value: (n) => n.code }, { header: t('land.nursery'), value: (n) => n.name }, { header: t('land.alive'), value: (n) => nurseryTotals(n).alive }, { header: t('land.germinationPct'), value: (n) => nurseryTotals(n).germinationPct }, { header: t('land.survivalPct'), value: (n) => nurseryTotals(n).survivalPct }] }} />
+        ? <DataTable columns={columns} data={shown} onRowClick={(n) => open(n.id)} activeId={openId} getRowId={(n) => n.id} empty={t('land.noNurseries')} exportCsv={{ fileName: 'nurseries.csv', columns: [{ header: t('col.number'), value: (n) => n.code }, { header: t('land.nursery'), value: (n) => n.name }, { header: t('land.alive'), value: (n) => nurseryTotals(n).alive }, { header: t('land.germinationPct'), value: (n) => nurseryTotals(n).germinationPct }, { header: t('land.survivalPct'), value: (n) => nurseryTotals(n).survivalPct }, { header: t('land.latestCol'), value: (n) => { const e = latestNurseryEvent(n, lots, movements); return e ? `${t(`land.evKind.${e.kind}`)} ${e.at.slice(0, 10)}` : ''; } }, { header: t('land.ccr.col'), value: (n) => n.ccr?.name ?? '' }] }} />
         : <LandMap ariaLabel={t('nav.nurseries')} height={520} points={shown.map((n) => ({ id: n.id, lat: n.gps.lat, lng: n.gps.lng, color: roundsDue(n).length ? 'rgb(var(--danger))' : 'var(--series-3)', label: `${n.name} · ${f.number(nurseryTotals(n).alive)}`, onClick: () => open(n.id) }))} legend={[{ label: t('land.onTrack'), color: 'var(--series-3)' }, { label: t('land.roundDue'), color: 'rgb(var(--danger))' }]} />}
       {current && <NurseryDrawer key={current.id} nursery={current} onClose={close} />}
       {creating && <NewNurserySheet onClose={(id) => { setCreating(false); if (id) open(id); }} />}
@@ -193,6 +217,10 @@ function NurseryDrawer({ nursery: n, onClose }: { nursery: Nursery; onClose: () 
               </div>
             ),
           },
+          { key: 'history', label: t('land.tab.history'), content: <NurseryHistory nursery={n} /> },
+          { key: 'records', label: t('land.tab.records'), count: n.activities?.length ?? 0, content: <ManagementTab nursery={n} /> },
+          { key: 'ccr', label: t('land.tab.ccr'), content: <CcrTab nursery={n} /> },
+          { key: 'seedlings', label: t('land.tab.seedlings'), content: <NurserySeedlingsTab nursery={n} /> },
           { key: 'activity', label: t('people.tab.activity'), content: <ActivityFeed entity="nursery" entityId={n.id} /> },
         ]} />
       {round && <RoundDialog nursery={n} round={round} onClose={() => setRound(null)} />}

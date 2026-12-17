@@ -361,6 +361,10 @@ export function seedLand(ops: OpsResult, settings: OrgSettings, plots: Plot[], o
       mv({ at: a.createdAt, by: o.officeUserId, kind: 'ASSIGNED', speciesId: lot.speciesId, quantity: qty, codes, allocationId: a.id, lotId: lot.id, buyerName: a.buyer!.name, device: 'web' });
       act('seedlingLot', lot.id, 'seedling.toBuyer', { quantity: qty, name: a.buyer!.name }, o.officeUserId, a.createdAt);
     });
+    // A recent delivery not handed out yet: free stock to assign to agents, farmers or buyers.
+    const freshSp = species[1] ?? species[0]!;
+    const currency = settings.priceList[0]?.price.currency ?? 'GHS';
+    out.lots.push(makeLot(freshSp, 300, now - 4 * DAY, { source: 'EXTERNAL', supplierName: o.externalSupplier, cost: { amountMinor: 300 * (currency === 'XOF' ? 250 : 500), currency } }));
     // Test records left in production by an early field trial (around Accra, far from any community).
     if (!fr) {
       const sp = species[0]!;

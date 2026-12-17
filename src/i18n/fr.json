@@ -35,7 +35,8 @@
       "4": "jeudi",
       "5": "vendredi",
       "6": "samedi"
-    }
+    },
+    "remove": "Retirer"
   },
   "boot": {
     "loading": "Préparation de votre espace de démonstration…",
@@ -972,18 +973,33 @@
       "registered": "Pépinière {{name}} enregistrée",
       "round": "Tournée de suivi faite ({{round}})",
       "batchAdded": "Lot {{number}} ajouté ({{quantity}} pots)",
-      "agreement": "Accord {{name}} déposé"
+      "agreement": "Accord {{name}} déposé",
+      "ccrAdded": "Coordonnées CCR ajoutées : {{name}}",
+      "ccrUpdated": "Coordonnées CCR modifiées : {{name}}",
+      "activity": "Registre de gestion ajouté",
+      "activityEdited": "Registre de gestion corrigé"
     },
     "seedling": {
       "received": "Lot {{number}} reçu : {{quantity}} plants",
       "toAgent": "{{quantity}} plants remis à un agent",
       "toFarmer": "{{quantity}} plants de {{species}} reçus",
-      "toCompany": "{{quantity}} plants proposés à une autre entreprise"
+      "toCompany": "{{quantity}} plants proposés à une autre entreprise",
+      "adjusted": "Attribution passée de {{from}} à {{to}}",
+      "returned": "{{quantity}} plants retournés",
+      "recalled": "{{quantity}} plants rappelés",
+      "damaged": "{{quantity}} plants radiés comme abîmés",
+      "unassigned": "{{quantity}} plants désattribués",
+      "moved": "{{quantity}} plants transférés à un autre agent",
+      "toBuyer": "{{quantity}} plants attribués à {{name}}",
+      "paymentProof": "Preuve de paiement jointe pour {{name}}"
     },
     "tree": {
       "visited": "Visite : arbre {{code}} vivant",
       "dead": "Visite : arbre {{code}} mort ({{cause}})",
-      "notFound": "Visite : arbre {{code}} introuvable"
+      "notFound": "Visite : arbre {{code}} introuvable",
+      "removedTest": "Supprimé comme donnée de test : {{reason}}",
+      "verifiedGenuine": "Vérifié et marqué comme réel",
+      "restored": "Restauré après suppression"
     },
     "plot": {
       "mapped": "Parcelle cartographiée ({{area}} ha)",
@@ -1710,6 +1726,28 @@
       "blockedHint": {
         "updateRequired": "Votre entreprise demande une version plus récente. Votre travail reste sur le téléphone jusqu’à la mise à jour.",
         "signedOut": "Le bureau a déconnecté ce téléphone. Reconnectez-vous avec votre numéro pour continuer."
+      },
+      "keptOnPhone": "Le reste est toujours sur le téléphone. Rien n'a été perdu.",
+      "allUp_one": "{{count}} enregistrement synchronisé, avec toutes ses photos",
+      "allUp_other": "Les {{count}} enregistrements synchronisés, avec toutes leurs photos",
+      "someLeft": "{{ok}} synchronisés, {{left}} encore sur le téléphone",
+      "failedN_one": "{{count}} n'est pas passé.",
+      "failedN_other": "{{count}} ne sont pas passés.",
+      "conflictsN_one": "{{count}} attend votre décision.",
+      "conflictsN_other": "{{count}} attendent votre décision.",
+      "nothingLost": "Rien n'est perdu : ils restent ici jusqu'à leur synchronisation.",
+      "photosN_one": "{{count}} photo",
+      "photosN_other": "{{count}} photos",
+      "farmersN_one": "{{count}} producteur",
+      "farmersN_other": "{{count}} producteurs",
+      "withParts": "Avec {{parts}} : enregistré seulement quand tout est arrivé",
+      "attempts_one": "{{count}} tentative",
+      "attempts_other": "{{count}} tentatives",
+      "willRetry": "gardé sur le téléphone, touchez Synchroniser pour réessayer",
+      "weakOn": "Signal faible (démo) : l'envoi des photos et listes de producteurs échouera à la prochaine synchronisation. Les enregistrements concernés restent sur le téléphone.",
+      "err": {
+        "photosFailed": "Les photos ne sont pas passées : l'enregistrement n'est pas encore sauvegardé.",
+        "farmersFailed": "La liste des producteurs n'est pas passée : l'enregistrement n'est pas encore sauvegardé."
       }
     },
     "me": {
@@ -2144,7 +2182,13 @@
       "markAll": "Tout marquer lu",
       "noNotifications": "Aucune notification."
     },
-    "deviceSignedOut": "Ce téléphone a été déconnecté par le bureau. Reconnectez-vous."
+    "deviceSignedOut": "Ce téléphone a été déconnecté par le bureau. Reconnectez-vous.",
+    "dup": {
+      "waiting": "Déjà en attente de synchronisation",
+      "saved": "Déjà enregistré",
+      "visit": "Cette visite de {{code}} était déjà enregistrée : elle n'a pas été enregistrée deux fois.",
+      "round": "{{round}} pour {{name}} était déjà enregistré : il n'a pas été enregistré deux fois."
+    }
   },
   "help": {
     "shortcutsTitle": "Raccourcis clavier",
@@ -2370,7 +2414,9 @@
       "declineCollection": "{{name}} refuse la collecte",
       "officeEdit": "Le bureau modifie « {{label}} » sur le web",
       "supportConfirm": "L'agent confirme les bénéficiaires de {{number}}",
-      "supportFulfil": "L'agent enregistre la livraison de {{number}}"
+      "supportFulfil": "L'agent enregistre la livraison de {{number}}",
+      "weakSignal": "Simuler un signal faible à la prochaine synchronisation",
+      "goodSignal": "Rétablir un bon signal"
     },
     "listMode": "États d’écran",
     "listModeHint": "Afficher les listes normalement, lentement (squelettes d’abord) ou en erreur (avec Réessayer).",
@@ -7894,7 +7940,11 @@
       "purchases": "Achats et lots",
       "files": "Fichiers",
       "summary": "Résumé",
-      "species": "Essences et CO₂"
+      "species": "Essences et CO₂",
+      "history": "Historique",
+      "records": "Registres de gestion",
+      "ccr": "CCR",
+      "seedlings": "Plants"
     },
     "batchHistory": "{{number}} : germination et survie par tournée",
     "doneOn": "Faite le {{date}} · {{name}}",
@@ -7928,7 +7978,8 @@
       "assigned": {
         "agent": "{{n}} plants remis à l’agent",
         "farmer": "{{n}} plants remis au producteur",
-        "company": "{{n}} plants proposés ; en attente d’accord"
+        "company": "{{n}} plants proposés ; en attente d’accord",
+        "buyer": "{{n}} plants attribués à l'acheteur"
       },
       "exported_one": "{{count}} arbre exporté",
       "exported_other": "{{count}} arbres exportés",
@@ -7949,14 +8000,26 @@
       "checkRisk_one": "{{count}} parcelle contrôlée : {{risk}} à risque",
       "checkRisk_other": "{{count}} parcelles contrôlées : {{risk}} à risque",
       "checkClear_one": "{{count}} parcelle contrôlée : conforme",
-      "checkClear_other": "{{count}} parcelles contrôlées : toutes conformes"
+      "checkClear_other": "{{count}} parcelles contrôlées : toutes conformes",
+      "activity": "{{type}} enregistré pour {{name}}",
+      "activityEdited": "{{type}} modifié pour {{name}}",
+      "mv": {
+        "adjust": "Quantité passée à {{n}}",
+        "RETURNED": "{{n}} plants retournés",
+        "DAMAGED": "{{n}} plants radiés",
+        "RECALLED": "{{n}} plants rappelés",
+        "UNASSIGNED": "{{n}} plants désattribués",
+        "move": "{{n}} plants transférés"
+      }
     },
     "receiveLot": "Recevoir des plants",
     "sTab": {
       "stock": "Stock",
       "sourcing": "Approvisionnement",
       "allocations": "Distributions",
-      "transfers": "Transferts"
+      "transfers": "Transferts",
+      "disbursement": "Distribution",
+      "reports": "Rapports"
     },
     "stock": {
       "sourced": "Reçus",
@@ -7965,7 +8028,11 @@
       "allocated": "Chez les producteurs",
       "planted": "Plantés",
       "alive": "Vivants",
-      "unassigned": "Non affectés"
+      "unassigned": "Non affectés",
+      "withBuyers": "Chez les acheteurs",
+      "dead": "Morts",
+      "returned": "Retournés",
+      "damaged": "Abîmés"
     },
     "stockHint": "Reçus compte les lots reçus ; en pépinière, les plants vivants pas encore distribués ; non affectés, reçus mais ni chez un agent, ni chez un producteur, ni chez une autre entreprise.",
     "source": "Origine",
@@ -7987,7 +8054,8 @@
     "allocKind": {
       "TO_AGENT": "À un agent",
       "TO_FARMER": "À un producteur",
-      "TO_COMPANY": "À une entreprise"
+      "TO_COMPANY": "À une entreprise",
+      "TO_BUYER": "À un acheteur"
     },
     "recordedOn": "Saisi sur",
     "searchAllocations": "Rechercher producteur ou code",
@@ -8014,7 +8082,8 @@
     "assignKind": {
       "agent": "Agent",
       "farmer": "Producteur",
-      "company": "Entreprise"
+      "company": "Entreprise",
+      "buyer": "Acheteur"
     },
     "farmer": "Producteur",
     "roomLeft": "Peut encore recevoir {{n}} (max {{max}} par producteur)",
@@ -8039,7 +8108,35 @@
       "roundDone": "Cette tournée est déjà faite.",
       "notAlive": "Cet arbre n’est plus vivant.",
       "causeRequired": "Indiquez la cause de mortalité.",
-      "moreThanAlive": "Plus que les plants vivants de ce lot."
+      "moreThanAlive": "Plus que les plants vivants de ce lot.",
+      "futureDate": "La date ne peut pas être dans le futur.",
+      "nameRequired": "Saisissez le nom.",
+      "phone": "Saisissez un numéro de téléphone valide.",
+      "reasonRequired": "Indiquez un motif.",
+      "dateRequired": "Saisissez la date.",
+      "topicRequired": "Saisissez le thème de la formation.",
+      "attendeesRequired": "Indiquez le nombre de participants.",
+      "pestRequired": "Saisissez le ravageur ou la maladie et le traitement.",
+      "areaRequired": "Saisissez la zone nettoyée.",
+      "graftingRequired": "Choisissez le matériel, s'il a été reçu ou utilisé, et la quantité.",
+      "notesRequired": "Décrivez ce qui a été fait.",
+      "evidenceRequired": "Ajoutez au moins une preuve.",
+      "attendanceRequired": "Ajoutez la feuille de présence.",
+      "moreThanInStock": "C'est plus que le stock de la pépinière.",
+      "notAdjustable": "Cette attribution ne peut pas être modifiée ici.",
+      "sameQuantity": "Saisissez une quantité différente.",
+      "belowDistributed": "Déjà remis aux producteurs : impossible de descendre en dessous.",
+      "moreThanHeld": "Seuls {{held}} sont encore détenus.",
+      "sameAgent": "Choisissez un autre agent.",
+      "buyerRequired": "Saisissez le nom de l'acheteur.",
+      "proofRequired": "Joignez la preuve de paiement.",
+      "amount": "Saisissez le montant payé.",
+      "notBuyer": "Ce n'est pas une attribution à un acheteur.",
+      "notFound": "Enregistrement introuvable.",
+      "rangeRequired": "Choisissez une date de début et de fin.",
+      "rangeOrder": "La date de fin précède la date de début.",
+      "rangeTooLong": "Choisissez {{days}} jours ou moins.",
+      "notFlagged": "Seuls les enregistrements signalés comme données de test possibles peuvent être supprimés ici."
     },
     "nurseryBatch": "Lot de pépinière",
     "pickBatch": "Choisir un lot",
@@ -8057,7 +8154,8 @@
     "tTab": {
       "dashboard": "Tableau de bord",
       "list": "Arbres",
-      "map": "Carte"
+      "map": "Carte",
+      "review": "Contrôle des données de test"
     },
     "allSpecies": "Toutes les essences",
     "allRounds": "Toutes les tournées",
@@ -8107,7 +8205,8 @@
     "tView": {
       "all": "Tous",
       "due": "Visite due",
-      "issues": "Avec problèmes"
+      "issues": "Avec problèmes",
+      "dead": "Morts ou introuvables"
     },
     "exportTrees": "Exporter les arbres",
     "exportHint": "Choisissez les dates de plantation. Un export couvre au plus {{days}} jours.",
@@ -8336,7 +8435,358 @@
     "checkResult_one": "{{count}} contrôlée · {{risk}} à risque · {{clear}} conforme(s)",
     "checkResult_other": "{{count}} contrôlées · {{risk}} à risque · {{clear}} conformes",
     "noTreesHere": "Aucun arbre enregistré.",
-    "seeAllTrees": "Voir les {{count}} arbres"
+    "seeAllTrees": "Voir les {{count}} arbres",
+    "mPeriod": {
+      "PLANTING": "Plantation",
+      "PRIMARY": "Suivi primaire",
+      "SECONDARY": "Suivi secondaire {{n}}"
+    },
+    "mPeriodShort": {
+      "PLANTING": "Plantation",
+      "PRIMARY": "Primaire",
+      "SECONDARY": "Secondaire {{n}}"
+    },
+    "periodKind": {
+      "PLANTING": "Plantation",
+      "PRIMARY": "Primaire",
+      "SECONDARY": "Secondaire"
+    },
+    "range": {
+      "all": "Toutes les dates",
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours",
+      "ytd": "Cette année",
+      "12m": "12 derniers mois",
+      "custom": "Période personnalisée",
+      "from": "Du",
+      "to": "Au"
+    },
+    "retry": "Réessayer",
+    "calcFailed": "Ces chiffres n'ont pas pu être calculés : rien n'est affiché plutôt que des chiffres faux. Réessayez ou modifiez les filtres.",
+    "dateRange": "Période",
+    "allAgents": "Tous les agents",
+    "allPeriods": "Toutes les périodes de suivi",
+    "allYears": "Toutes les années",
+    "year": "Année",
+    "monitoringPeriod": "Période de suivi",
+    "monitoredIn": "Suivi en",
+    "notMonitoredYet": "Pas encore suivi",
+    "lastPeriod": "Dernière période",
+    "duePeriod": "{{period}} à faire",
+    "showing": "Affichage : {{what}}",
+    "noFilterRecords": "Aucun relevé de suivi ne correspond à ces filtres",
+    "noPeriodRecords": "Aucun relevé pour {{period}} avec ces filtres",
+    "awaitingPeriod_one": "{{count}} arbre a atteint cette période et attend sa visite.",
+    "awaitingPeriod_other": "{{count}} arbres ont atteint cette période et attendent leur visite.",
+    "tryWider": "Élargissez la période ou retirez un filtre.",
+    "treesMonitored": "Arbres suivis",
+    "treesInScope": "Arbres",
+    "visitsN": "{{n}} visites de suivi",
+    "farmersN": "{{n}} producteurs",
+    "periodsTitle": "Périodes de suivi",
+    "periodsHint": "Chaque chiffre provient des visites enregistrées pendant la période, aux dates indiquées. Les arbres morts sont comptés, pas masqués.",
+    "window": "Délai après plantation",
+    "windowDays": "Jour {{from}} à {{to}}",
+    "windowFrom": "À partir du jour {{from}}",
+    "visits": "Visites",
+    "visitDates": "Dates des visites",
+    "awaiting": "En attente de visite",
+    "noVisitsPeriod": "Aucune visite enregistrée",
+    "aliveByPeriod": "Vivants, morts et introuvables par période",
+    "exportMonitoring": "Exporter le suivi",
+    "exportMonitoredTrees": "Exporter les arbres suivis",
+    "exportMonitoredHint": "Une ligne par visite de suivi dans la période, avec la période, l'agent et le résultat. Suit les filtres de la liste. Jusqu'à {{days}} jours à la fois.",
+    "visitedFrom": "Visites du",
+    "visitedTo": "Visites au",
+    "exportVisits_one": "{{count}} visite sur {{trees}} arbres sera exportée.",
+    "exportVisits_other": "{{count}} visites sur {{trees}} arbres seront exportées.",
+    "exportNone": "Aucun relevé sur cette période. Rien à exporter.",
+    "exportFailed": "L'export a échoué. Rien n'a été téléchargé ; réessayez.",
+    "visitDate": "Date de visite",
+    "monitoredBy": "Suivi par",
+    "photos": "Photos",
+    "latest": "Dernier",
+    "latestCol": "Dernière activité",
+    "latestActivity": "Dernière : {{what}}, {{date}}",
+    "noHistory": "Rien d'enregistré pour l'instant.",
+    "eventType": "Type d'événement",
+    "allEvents": "Tous les événements",
+    "evKind": {
+      "REGISTERED": "Enregistrée",
+      "BATCH": "Lot semé",
+      "ROUND": "Suivi",
+      "ACTIVITY": "Gestion",
+      "CCR": "CCR",
+      "AGREEMENT": "Accord",
+      "SOURCED": "Sortie de plants",
+      "RETURNED": "Retour de plants"
+    },
+    "ev": {
+      "REGISTERED": "Pépinière enregistrée",
+      "BATCH": "Lot {{number}} semé : {{quantity}} {{species}}",
+      "ROUND": "Suivi {{round}} enregistré",
+      "ACTIVITY": "{{type}} enregistré",
+      "CCR_ADDED": "Coordonnées CCR saisies",
+      "CCR_UPDATED": "Coordonnées CCR modifiées",
+      "AGREEMENT": "Accord téléversé",
+      "SOURCED": "Lot {{number}} : {{quantity}} plants sortis de la pépinière",
+      "RETURNED": "{{quantity}} plants retournés à la pépinière"
+    },
+    "nurseriesActive": "{{count}} pépinières sur {{total}} ont eu une activité sur la période",
+    "nurseriesAll": "{{count}} pépinières",
+    "noNurseryActivity": "Aucune pépinière n'a eu d'activité sur cette période",
+    "ccr": {
+      "col": "CCR",
+      "missing": "Manquant",
+      "hint": "Le contact CCR de la pépinière. Les agents le saisissent sur le téléphone ; vous pouvez l'ajouter ou le corriger ici. Chaque modification conserve les coordonnées précédentes.",
+      "add": "Ajouter les coordonnées CCR",
+      "edit": "Modifier les coordonnées CCR",
+      "none": "Aucune coordonnée CCR pour l'instant.",
+      "name": "Nom complet",
+      "phone": "Téléphone",
+      "gender": "Genre",
+      "idNumber": "Numéro d'identité",
+      "role": "Rôle",
+      "since": "Dans le rôle depuis",
+      "notes": "Notes",
+      "updated": "Dernière mise à jour",
+      "history": "Historique des modifications",
+      "changedFrom": "Modifié depuis {{name}} ({{phone}})",
+      "firstCaptured": "Première saisie",
+      "keepsHistory": "Les coordonnées actuelles sont conservées dans l'historique.",
+      "addedToast": "Coordonnées CCR ajoutées à {{name}}",
+      "updatedToast": "Coordonnées CCR modifiées pour {{name}}"
+    },
+    "act": {
+      "TRAINING": "Formation",
+      "PEST_CONTROL": "Lutte contre ravageurs et maladies",
+      "CLEANING": "Nettoyage",
+      "GRAFTING": "Matériel de greffage",
+      "OTHER": "Autre"
+    },
+    "actSum": {
+      "TRAINING": "{{topic}} · {{women}} femmes, {{men}} hommes",
+      "PEST_CONTROL": "{{pest}} : {{treatment}}",
+      "GRAFTING_RECEIVED": "{{quantity}} {{material}} reçus {{source}}",
+      "GRAFTING_USED": "{{quantity}} {{material}} utilisés"
+    },
+    "graftMaterial": {
+      "SCION": "greffons",
+      "ROOTSTOCK": "porte-greffes"
+    },
+    "graft": {
+      "RECEIVED": "Reçu",
+      "USED": "Utilisé"
+    },
+    "actType": "Activité",
+    "actDate": "Date",
+    "allActivities": "Toutes les activités",
+    "recordActivity": "Enregistrer une activité",
+    "editActivity": "Modifier l'activité",
+    "editedN_one": "Modifié une fois",
+    "editedN_other": "Modifié {{count}} fois",
+    "ledBy": "Conduit par {{name}}",
+    "ledByLabel": "Réalisé par",
+    "noEvidence": "Aucune preuve",
+    "recordedBy": "Enregistré par {{name}} · {{date}} · {{device}}",
+    "noActivities": "Aucun registre de gestion pour l'instant.",
+    "topic": "Thème",
+    "women": "Femmes présentes",
+    "men": "Hommes présents",
+    "trainer": "Formateur",
+    "pest": "Ravageur ou maladie",
+    "treatment": "Traitement appliqué",
+    "batchesTreated": "Lots traités",
+    "areaPlaceholder": "ex. planches, allées, point d'eau",
+    "materialKind": "Matériel",
+    "movementKind": "Reçu ou utilisé",
+    "quantity": "Quantité",
+    "materialSource": "Provenance",
+    "whatWasDone": "Ce qui a été fait",
+    "evidenceRequired": "Preuves (obligatoires)",
+    "evidenceOptional": "Preuves (facultatives)",
+    "evidence": {
+      "PHOTO": "Photo",
+      "ATTENDANCE": "Feuille de présence",
+      "DOCUMENT": "Document"
+    },
+    "evidenceKind": "Type de preuve",
+    "evidenceFile": "Fichier",
+    "addEvidence": "Ajouter",
+    "editKeepsHistory": "L'enregistrement avant votre modification est conservé, avec votre nom et la date.",
+    "noLotsFromNursery": "Aucun plant n'est encore sorti de cette pépinière.",
+    "received": "Reçus",
+    "inStockShort": "En stock",
+    "returned": "Retournés",
+    "damaged": "Abîmés",
+    "sourceUnavailable": "Source indisponible",
+    "rules": {
+      "title": "Effet des mouvements de plants sur le stock (règles provisoires, à confirmer)",
+      "RETURNED": "Retour : les plants retournent à la pépinière d'origine et son stock augmente. D'un fournisseur externe, ils retournent au lot.",
+      "RECALLED": "Rappel : l'entreprise reprend les plants dans le stock non attribué du lot. Un motif est obligatoire.",
+      "DAMAGED": "Abîmés : les plants sont radiés et ne sont plus jamais disponibles. Un motif est obligatoire.",
+      "UNASSIGNED": "Désattribution : tout ce que l'agent ou l'acheteur détient encore retourne au lot.",
+      "ADJUSTED": "Quantité modifiée : en plus, on prend des plants libres du même lot ; en moins, ils y retournent. Impossible de descendre sous ce qui a déjà été remis aux producteurs.",
+      "MOVED": "Transfert : les plants d'un agent passent à un autre agent. Les deux attributions gardent l'historique."
+    },
+    "trace": {
+      "label": "Tracer un plant",
+      "placeholder": "Code du plant",
+      "go": "Tracer",
+      "notFound": "Aucun plant avec le code {{code}}.",
+      "origin": "Origine",
+      "status": {
+        "PLANTED": "Planté",
+        "DAMAGED": "Radié",
+        "RETURNED": "Retourné à la pépinière",
+        "ASSIGNED": "Attribué",
+        "IN_STOCK": "En stock"
+      },
+      "step": {
+        "RECEIVED": "Entré en stock",
+        "TO_AGENT": "Attribué à un agent",
+        "TO_FARMER": "Remis à un producteur",
+        "TO_BUYER": "Attribué à un acheteur",
+        "TO_COMPANY": "Proposé à une autre entreprise",
+        "ASSIGNED": "Attribué",
+        "ADJUSTED": "Quantité modifiée",
+        "RETURNED": "Retourné",
+        "RECALLED": "Rappelé",
+        "DAMAGED": "Radié comme abîmé",
+        "UNASSIGNED": "Désattribué",
+        "MOVED": "Transféré à un autre agent",
+        "VISIT": "Visite de suivi : {{state}}"
+      }
+    },
+    "mv": {
+      "ASSIGNED": "Attribué",
+      "ADJUSTED": "Quantité modifiée",
+      "RETURNED": "Retourné",
+      "RECALLED": "Rappelé",
+      "DAMAGED": "Abîmé",
+      "UNASSIGNED": "Désattribué",
+      "MOVED": "Transféré"
+    },
+    "noAssignments": "Aucun plant n'est attribué à des agents ou acheteurs.",
+    "changesN_one": "{{count}} modification",
+    "changesN_other": "{{count}} modifications",
+    "wasN": "(était {{n}})",
+    "disb": {
+      "search": "Rechercher un agent ou un acheteur",
+      "picked": "Récupérés",
+      "given": "Remis aux producteurs",
+      "held": "Encore détenus",
+      "heldN": "{{n}} encore détenus",
+      "changes": "Modifications",
+      "current": "Quantité actuelle",
+      "quantityHistory": "Historique des quantités",
+      "firstAssigned": "{{n}} attribués",
+      "changed": "Passé de {{from}} à {{to}}",
+      "movements": "Retours, pertes et transferts",
+      "toAgent": "Transférer à l'agent",
+      "newQuantity": "Nouvelle quantité (actuellement {{from}})",
+      "reason": "Motif",
+      "reasonRequired": "Motif (obligatoire)",
+      "reasonOptional": "Motif (facultatif)"
+    },
+    "act2": {
+      "adjust": "Modifier la quantité",
+      "RETURNED": "Enregistrer un retour",
+      "DAMAGED": "Enregistrer une perte",
+      "RECALLED": "Rappeler",
+      "UNASSIGNED": "Désattribuer",
+      "move": "Transférer à un agent"
+    },
+    "act2Hint": {
+      "adjust": "L'ancienne et la nouvelle quantité sont conservées dans l'historique.",
+      "RETURNED": "{{held}} encore détenus. Les plants retournés repartent à leur pépinière d'origine.",
+      "DAMAGED": "{{held}} encore détenus. Les plants abîmés sont radiés.",
+      "RECALLED": "{{held}} encore détenus. Les plants rappelés retournent au lot.",
+      "UNASSIGNED": "Les {{held}} plants encore détenus retournent au lot.",
+      "move": "{{held}} encore détenus. Une nouvelle attribution est créée pour l'autre agent."
+    },
+    "buyer": {
+      "name": "Nom de l'acheteur",
+      "kind": "Type d'acheteur",
+      "kinds": {
+        "INDIVIDUAL": "Particulier",
+        "ORGANISATION": "Organisation"
+      },
+      "phone": "Téléphone",
+      "location": "Localité",
+      "contact": "Personne de contact",
+      "paymentRequired": "Paiement et preuve (obligatoires)",
+      "paymentOptional": "Paiement et preuve (facultatifs)",
+      "amount": "Montant",
+      "amountIn": "Montant ({{currency}})",
+      "method": "Mode de paiement",
+      "reference": "Référence",
+      "paidAt": "Payé le",
+      "proof": "Preuve de paiement",
+      "proofFile": "Reçu ou bordereau de virement",
+      "proofAttached": "Preuve jointe",
+      "proofMissing": "Pas encore de preuve",
+      "proofLater": "Vous pourrez joindre la preuve de paiement plus tard depuis l'onglet Distribution.",
+      "attachProof": "Joindre la preuve de paiement",
+      "replaceProof": "Remplacer la preuve",
+      "proofSaved": "Preuve de paiement enregistrée"
+    },
+    "pay": {
+      "MOBILE_MONEY": "Mobile money",
+      "CASH": "Espèces",
+      "BANK": "Virement bancaire",
+      "OTHER": "Autre"
+    },
+    "exp": {
+      "title": "Exports de suivi",
+      "hint": "Pour les rapports internes et le calcul des commissions. Jusqu'à {{days}} jours à la fois.",
+      "seedlings": "Plants suivis (passages en pépinière)",
+      "commission": "Travail de suivi par agent (commission)",
+      "rows_one": "{{n}} ligne",
+      "rows_other": "{{n}} lignes",
+      "treeVisits": "Visites d'arbres",
+      "nurseryRounds": "Passages en pépinière"
+    },
+    "review": {
+      "badge": "Donnée de test possible",
+      "badgeHint": "Signalé comme donnée de test possible. Masqué de la carte jusqu'à vérification.",
+      "title": "Enregistrements de test et fictifs",
+      "hint": "Les enregistrements qui ressemblent à des tests (codes de test, sans producteur, loin de la communauté) sont signalés ici et masqués de la carte de production. Vérifiez chacun : marquez-le comme réel, ou supprimez-le avec un motif. Les enregistrements supprimés sont conservés et peuvent être restaurés.",
+      "scan": "Rechercher des données de test",
+      "scanned_one": "{{count}} enregistrement signalé pour vérification",
+      "scanned_other": "{{count}} enregistrements signalés pour vérification",
+      "flaggedN_one": "{{count}} enregistrement à vérifier",
+      "flaggedN_other": "{{count}} enregistrements à vérifier",
+      "genuine": "Marquer comme réel",
+      "markedGenuine_one": "{{count}} enregistrement marqué comme réel",
+      "markedGenuine_other": "{{count}} enregistrements marqués comme réels",
+      "remove": "Supprimer",
+      "none": "Rien de signalé. Les données de production semblent propres.",
+      "reason": {
+        "code": "Code de test",
+        "noFarmer": "Sans producteur",
+        "farmerName": "Nom de producteur de test",
+        "testAccount": "Compte de test",
+        "farFromCommunity": "Loin de la communauté"
+      },
+      "removedTitle": "Enregistrements supprimés ({{count}})",
+      "removedHint": "Exclus de toutes les listes, cartes et chiffres. Restaurez-en un s'il a été supprimé par erreur.",
+      "removedBy": "Supprimé par {{name}} le {{date}} : {{reason}}",
+      "restore": "Restaurer",
+      "restored": "{{code}} restauré",
+      "removed_one": "{{count}} enregistrement de test supprimé",
+      "removed_other": "{{count}} enregistrements de test supprimés",
+      "confirmTitle_one": "Supprimer {{count}} enregistrement de test ?",
+      "confirmTitle_other": "Supprimer {{count}} enregistrements de test ?",
+      "confirmHint": "Ne supprimez que les enregistrements confirmés comme données de test. Ils quittent la carte, les listes et les chiffres, et peuvent être restaurés.",
+      "reasonLabel": "Pourquoi les supprimez-vous ?",
+      "reasonPlaceholder": "ex. confirmé avec l'équipe terrain comme test de formation",
+      "removeConfirm": "Supprimer les enregistrements",
+      "showOnMap": "Afficher {{count}} enregistrements en vérification",
+      "drawerNote": "Cet enregistrement est signalé comme donnée de test possible ({{reasons}}). Il est masqué de la carte jusqu'à vérification."
+    },
+    "inStockOf": "{{material}} en stock",
+    "areaCleaned": "Zone nettoyée"
   },
   "ws": {
     "status": {

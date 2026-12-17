@@ -1,11 +1,13 @@
 import { TileLayer } from 'react-leaflet';
 import { useSessionStore } from '@/stores/sessionStore';
 
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-/** Muted base map that follows the app theme (CARTO Positron in light, Dark Matter in dark), so data points stand out. */
+/**
+ * Base map from OpenStreetMap (no API key needed). The tiles are muted with a CSS filter (see
+ * `.base-tiles` in index.css): soft grey in light mode, dark grey in dark mode, so data points stand out.
+ */
 export function BaseTiles() {
   const theme = useSessionStore((s) => s.theme);
-  const style = theme === 'dark' ? 'dark_all' : 'light_all';
-  return <TileLayer key={style} url={`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`} subdomains="abcd" maxZoom={20} attribution={ATTRIBUTION} />;
+  return <TileLayer key={theme} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} attribution={ATTRIBUTION} className={theme === 'dark' ? 'base-tiles base-tiles-dark' : 'base-tiles'} />;
 }

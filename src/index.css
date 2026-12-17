@@ -207,3 +207,7 @@ body:has([role='dialog'][data-state='open'].max-w-\[640px\]) .demo-dock-web {
   .row-in { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Muted OpenStreetMap tiles (BaseTiles): grey in light mode, dark grey in dark mode. */
+.base-tiles { filter: grayscale(1) contrast(0.88) brightness(1.06); }
+.base-tiles-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(0.82) contrast(0.85); }

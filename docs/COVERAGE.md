@@ -356,3 +356,7 @@ Prototype-only controls (persona sign-in, demo codes and emails, open mobile win
 - [x] Form: bug / feature / improvement, title, description, severity for bugs, optional screenshot (downscaled before saving); the page, device, screen size, language and app version are attached automatically; inline validation in English and French
 - [x] Feedback page (`/app/feedback`, open to everyone): your company's reports with views (all, mine, bugs, ideas), status filter and search; "Me too" votes; detail drawer with the description, screenshot, context, a conversation thread and activity
 - [x] Platform owner triage: sees every company's reports (company filter), moves them through New → Under review → Planned → In progress → Done (or Not planned) and replies; the reporter is notified of each status change and reply, and the owner is notified of new reports and the reporter's replies
+
+## Performance and maps
+- [x] Faster first load: libraries live in their own long-cached files; French strings, the charts library, guided tours, maps and spreadsheet export load only when they are needed (startup JavaScript went from 796 KB to 522 KB compressed)
+- [x] Maps use OpenStreetMap tiles, which need no API key, shown in soft grey (dimmed in dark mode) so plots and markers stand out

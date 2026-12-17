@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Download, RotateCcw, ScanSearch, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Download, RotateCcw, ScanSearch, Trash2, TreeDeciduous } from 'lucide-react';
 import { toast } from 'sonner';
 import type { RemovedTree, Tree, TreeState } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable, downloadCsv } from '@/components/shared/DataTable';
 import { StatCard } from '@/components/shared/StatCard';
+import { SummaryStrip } from '@/components/shared/ViewPrefs';
 import { HintWrap } from '@/components/shared/StatusBadge';
 import { FilePick } from '@/components/shared/FilePick';
 import { Field } from '@/components/shared/Field';
@@ -25,7 +26,7 @@ import { useLookups } from '@/web/features/people/shared';
 import { mono } from '@/web/features/buying/common';
 import { DateRange, LandMap, SafeSection, STATE_COLOR, useLandLookups, usePageTab, usePeriodLabel } from './shared';
 
-const TABS = ['dashboard', 'list', 'map', 'review'] as const;
+const TABS = ['list', 'map', 'review', 'insights'] as const;
 const STATES: TreeState[] = ['ALIVE', 'DEAD', 'NOT_FOUND'];
 const CAUSES = ['drought', 'fire', 'termites', 'grazing', 'cutting', 'unknown'];
 const ISSUES = ['termites', 'livestock', 'fire', 'mistletoe', 'pests'];
@@ -56,7 +57,7 @@ function useTreeAgents(trees: Tree[]) {
 /** Tree monitoring (PRD I3 + Green Tracker changes 1, 3, 9): dashboard, register, map, test-data review. */
 export function TreesPage() {
   const { t } = useT();
-  const [tab, setTab] = usePageTab(TABS, 'dashboard');
+  const [tab, setTab] = usePageTab(TABS, 'list');
   const trees = useOrgRows(useLandStore((s) => s.trees));
   const removed = useOrgRows(useLandStore((s) => s.removedTrees));
   const [openId, open, close] = useDrawerParam();
@@ -68,7 +69,7 @@ export function TreesPage() {
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
         {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-[14px] font-medium', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>{t(`land.tTab.${k}`)}{k === 'review' && suspected > 0 && <span className="ml-1.5 rounded-full bg-unknown px-1.5 text-[11px] text-white dark:text-canvas">{suspected}</span>}</button>)}
       </div>
-      {tab === 'dashboard' && <SafeSection label={t('land.tTab.dashboard')} message={t('land.calcFailed')} retryLabel={t('land.retry')}><TreeDashboard trees={trees} /></SafeSection>}
+      {tab === 'insights' && <SafeSection label={t('land.tTab.insights')} message={t('land.calcFailed')} retryLabel={t('land.retry')}><TreeDashboard trees={trees} /></SafeSection>}
       {tab === 'list' && <TreeList trees={trees} onOpen={open} openId={openId} />}
       {tab === 'map' && <TreeMap trees={trees} onOpen={open} />}
       {tab === 'review' && <ReviewTab trees={trees} removed={removed} onOpen={open} />}
@@ -195,6 +196,9 @@ function TreeList({ trees, onOpen, openId }: { trees: Tree[]; onOpen: (id: strin
     && (!round || (round === '0' ? x.visits.length === 0 : x.visits.some((v) => String(v.round) === round)))
     && (!agent || x.createdBy === agent || x.visits.some((v) => v.by === agent))
     && (!query || x.code.toLowerCase().includes(query) || ll.farmerName(x.farmerId).toLowerCase().includes(query)));
+  const due = shown.filter((x) => treeDue(x, settings) != null).length;
+  const count = (st: TreeState) => shown.filter((x) => x.state === st).length;
+  const pct = (n: number) => (shown.length ? `${f.number(Math.round((n / shown.length) * 1000) / 10)}%` : '—');
   const columns = useMemo<ColumnDef<Tree, unknown>[]>(() => [
     { id: 'code', header: t('land.treeCode'), accessorKey: 'code', cell: (c) => <span className="flex items-center gap-1.5">{mono(c.getValue() as string)}<ReviewBadge tree={c.row.original} /></span> },
     { id: 'species', header: t('land.species'), accessorFn: (x) => ll.speciesName(x.speciesId) },
@@ -212,6 +216,16 @@ function TreeList({ trees, onOpen, openId }: { trees: Tree[]; onOpen: (id: strin
   ], [t, f, lk, ll, settings, plotCode, period]);
   return (
     <>
+      <SummaryStrip pageId="land.trees" note={t('summary.followsFilters')} cards={[
+        { id: 'shown', label: t('summary.trees.shown'), value: f.number(shown.length), hint: t('summary.ofTotal', { n: f.number(trees.length) }), icon: TreeDeciduous, default: true },
+        { id: 'alive', label: t('land.state.ALIVE'), value: f.number(count('ALIVE')), hint: pct(count('ALIVE')), default: true },
+        { id: 'dead', label: t('land.state.DEAD'), value: f.number(count('DEAD')), hint: pct(count('DEAD')), default: true },
+        { id: 'notFound', label: t('land.state.NOT_FOUND'), value: f.number(count('NOT_FOUND')), hint: pct(count('NOT_FOUND')), default: true },
+        { id: 'due', label: t('summary.trees.due'), value: f.number(due), hint: t('summary.clickToFilter'), icon: CalendarClock, default: true, onClick: () => setView('due') },
+        { id: 'issues', label: t('summary.trees.issues'), value: f.number(shown.filter((x) => x.issues.length > 0).length), hint: t('summary.clickToFilter'), onClick: () => setView('issues') },
+        { id: 'monitored', label: t('summary.trees.monitored'), value: f.number(shown.filter((x) => x.visits.length > 0).length), hint: pct(shown.filter((x) => x.visits.length > 0).length) },
+        { id: 'suspected', label: t('land.review.badge'), value: f.number(shown.filter((x) => x.review?.status === 'SUSPECTED').length), hint: t('summary.trees.suspectedHint') },
+      ]} />
       <FilterBar search={q} onSearch={setQ} placeholder={t('land.searchTrees')}
         views={(['all', 'due', 'dead', 'issues'] as const).map((v) => ({ key: v, label: t(`land.tView.${v}`), active: view === v, onSelect: () => setView(v), count: trees.filter((x) => inView(x, v)).length }))}
         filters={[
@@ -222,7 +236,7 @@ function TreeList({ trees, onOpen, openId }: { trees: Tree[]; onOpen: (id: strin
         ]}
         onClear={() => { setQ(''); setSpecies(''); setState(''); setRound(''); setAgent(''); setView('all'); }}
         extra={<PermissionGate permission="trees.export"><Button variant="secondary" onClick={() => setExporting(true)}><Download /> {t('land.exportMonitoring')}</Button></PermissionGate>} />
-      <DataTable columns={columns} data={shown} onRowClick={(x) => onOpen(x.id)} activeId={openId} getRowId={(x) => x.id} empty={t('land.noTrees')} />
+      <DataTable columns={columns} data={shown} onRowClick={(x) => onOpen(x.id)} activeId={openId} getRowId={(x) => x.id} empty={t('land.noTrees')} tableId="land.trees" initialHidden={['community', 'plot', 'planted', 'height', 'health', 'issues', 'agent']} />
       {exporting && <ExportDialog trees={shown} filters={{ agent, round, species }} onClose={() => setExporting(false)} />}
     </>
   );

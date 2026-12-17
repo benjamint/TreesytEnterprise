@@ -5,7 +5,7 @@ Every line is a feature found in today's backend. Ticked as the prototype builds
 **Legend:** `[x]` built · `[~]` foundation in place (engine, data or gating), screen comes in a later phase · `[ ]` not started.
 Phase numbers in brackets say which phase delivers the full screen.
 
-_Last updated: Green Tracker sprint._
+_Last updated: Trees & land team feedback._
 
 Every Settings page (29, PRD A4) has Save (toast + audit entry with before/after), Cancel, Reset to template, a leave-without-saving guard, read-only mode without the edit permission, and "Where this is used" links. Operational pages show the settings in effect (approval route, next number, tolerances).
 
@@ -376,3 +376,9 @@ Open decisions in the PRD are built with a default and shown on screen as interi
 - [x] 8 · Management records — Nursery → Management records: training (topic, women/men, trainer, attendance sheet), pest and disease control (pest, treatment, batches), cleaning (area), grafting materials (scions/rootstock received or used, source, stock in hand), other; evidence uploads; edits keep the previous record
 - [x] 9 · Monitoring exports — monitored trees (one row per visit, period, agent, result) from the tree list; monitored seedlings (nursery rounds) and monitoring work by agent (commission) from Seedlings → Reports; range up to the company limit (not 30 days); "no records" and "export failed" messages
 - [x] 10 · Mobile sync — a record and its photos / farmer list are saved together or not at all (a failed upload keeps the whole item on the phone with the reason and attempt count); outcome banner after every sync ("nothing was lost"); repeat submissions of the same monitoring entry are caught and explained; Demo panel can simulate a weak signal. After a tree visit the agent returns to the monitoring list
+
+## Trees & land team feedback (tables, summaries, carbon)
+
+- **Tables without sideways scrolling.** Each Trees & land table opens with only its key columns (Trees 6 of 13, Nurseries 6 of 14, Plots 6 of 12, lots, disbursement, allocations and the stock table). The **Columns** menu shows or hides the rest, says how many are showing (for example 6/13), and has **Reset to default columns**. Clicking a row still opens every detail. Each person's choice is saved for each table in this browser (`viewPrefsStore`). Column choices on other tables with a column picker are now remembered too. Checked at 1280px and 1024px with no sideways scroll.
+- **Summaries above the table instead of a dashboard on each page.** Trees, Plots, Nurseries, Seedlings and Carbon show a summary strip right above their table. The figures follow the page's filters, and some cards filter the list when clicked (for example "Due for a visit"). Anyone with *customise dashboard* can pick up to 6 cards for each page, saved for them, with a reset. Charts sit in a folded **Insights** section under the table (Plots, Nurseries). Trees keeps its monitoring analysis in an **Insights** tab, because that tab has its own date and period filters. The Trees & land Overview stays the one full dashboard.
+- **How carbon is calculated.** The Carbon page has a "How CO₂ is estimated" section covering the steps, the formulas, a worked example and what the estimate leaves out (no measurements, baseline not subtracted, no buffer or leakage deductions, not certified). Each project's overview breaks down its CO₂ per year by species (alive trees × factor). The printed report carries the same note. A unit test pins down the formula.

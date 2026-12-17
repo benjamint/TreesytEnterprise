@@ -114,7 +114,7 @@ export function DisbursementTab() {
           { key: 'agent', label: t('col.agent'), value: agent, onChange: setAgent, options: [...new Set(rows.filter((a) => a.kind === 'TO_AGENT').map((a) => a.agentId!).filter(Boolean))].map((id) => ({ value: id, label: lk.agent(id) })) },
         ]}
         onClear={() => { setQ(''); setSpecies(''); setKind(''); setAgent(''); }} />
-      <DataTable columns={columns} data={list} onRowClick={(a) => open(a.id)} activeId={openId} getRowId={(a) => a.id} empty={t('land.noAssignments')}
+      <DataTable columns={columns} data={list} onRowClick={(a) => open(a.id)} activeId={openId} getRowId={(a) => a.id} empty={t('land.noAssignments')} tableId="land.disbursement" initialHidden={['returned', 'damaged', 'changes']}
         exportCsv={{ fileName: 'seedling-disbursement.csv', columns: [{ header: t('col.date'), value: (a) => a.createdAt.slice(0, 10) }, { header: t('col.type'), value: (a) => t(`land.allocKind.${a.kind}`) }, { header: t('land.to'), value: (a) => (a.kind === 'TO_BUYER' ? a.buyer?.name ?? '' : lk.agent(a.agentId)) }, { header: t('land.species'), value: (a) => ll.speciesName(a.speciesId) }, { header: t('land.disb.picked'), value: (a) => stats.get(a.id)?.picked ?? 0 }, { header: t('land.disb.given'), value: (a) => stats.get(a.id)?.given ?? 0 }, { header: t('land.returned'), value: (a) => stats.get(a.id)?.returned ?? 0 }, { header: t('land.damaged'), value: (a) => stats.get(a.id)?.damaged ?? 0 }, { header: t('land.disb.held'), value: (a) => stats.get(a.id)?.held ?? 0 }] }} />
       {current && <AssignmentDrawer key={current.id} allocation={current} onClose={close} />}
     </div>

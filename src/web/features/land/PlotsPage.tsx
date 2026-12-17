@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable } from '@/components/shared/DataTable';
-import { StatCard } from '@/components/shared/StatCard';
+import { Insights, SummaryStrip } from '@/components/shared/ViewPrefs';
 import { FilePick } from '@/components/shared/FilePick';
 import { Checkbox, Field } from '@/components/shared/Field';
 import { DetailDrawer, Facts, FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
@@ -27,7 +27,7 @@ import { ActivityFeed, useLookups } from '@/web/features/people/shared';
 import { mono } from '@/web/features/buying/common';
 import { CheckBadge, CHECK_COLOR, LandMap, ValidationList, plotShape, useArea, useLandLookups, usePageTab } from './shared';
 
-const TABS = ['list', 'map', 'dashboard'] as const;
+const TABS = ['list', 'map'] as const;
 
 /** Plots and field mapping (PRD I4). */
 export function PlotsPage() {
@@ -46,7 +46,6 @@ export function PlotsPage() {
       </div>
       {tab === 'list' && <PlotList plots={plots} onOpen={open} openId={openId} />}
       {tab === 'map' && <PlotMap plots={plots} onOpen={open} />}
-      {tab === 'dashboard' && <PlotDashboard plots={plots} />}
       {current && <PlotDrawer key={current.id} plot={current} onClose={close} />}
       {mapping && <MapPlotSheet onClose={(id) => { setMapping(false); if (id) open(id); }} />}
     </>
@@ -84,8 +83,22 @@ function PlotList({ plots, onOpen, openId }: { plots: Plot[]; onOpen: (id: strin
     { id: 'agreement', header: t('land.agreementCol'), accessorFn: (p) => !!p.agreement, cell: (c) => (c.getValue() ? <Badge tone="success">{'✓'}</Badge> : <span className="text-muted">{'—'}</span>) },
     { id: 'monitoring', header: t('land.lastMonitoring'), accessorFn: (p) => p.visits?.at(-1)?.at ?? '', cell: (c) => (c.getValue() ? f.date(c.getValue() as string) : due.has(c.row.original.id) ? <Badge tone="warning">{t('land.due')}</Badge> : '—') },
   ], [t, f, lk, ll, area, treeCount, due]);
+  const total = shown.reduce((sum, p) => sum + p.areaHa, 0);
+  const withPoly = shown.filter((p) => p.polygon.length >= 3).length;
+  const pct = (n: number) => `${f.number(shown.length ? Math.round((n / shown.length) * 1000) / 10 : 0)}%`;
+  const treesOn = shown.reduce((sum, p) => sum + (treeCount.get(p.id) ?? 0), 0);
   return (
     <>
+      <SummaryStrip pageId="land.plots" note={t('summary.followsFilters')} cards={[
+        { id: 'shown', label: t('summary.plots.shown'), value: f.number(shown.length), hint: t('summary.ofTotal', { n: f.number(plots.length) }), icon: MapPinned, default: true },
+        { id: 'area', label: t('land.totalArea'), value: area(total), hint: t('summary.plots.avg', { area: area(shown.length ? total / shown.length : 0) }), default: true },
+        { id: 'polygon', label: t('land.withPolygon'), value: pct(withPoly), hint: t('summary.nOf', { n: f.number(withPoly), total: f.number(shown.length) }), default: true },
+        { id: 'risk', label: t('summary.plots.risk'), value: f.number(shown.filter((p) => p.check?.result === 'RISK').length), hint: t('summary.plots.notChecked', { n: f.number(shown.filter((p) => !p.check?.result || p.check.result === 'NOT_CHECKED').length) }), default: true },
+        { id: 'due', label: t('summary.plots.due'), value: f.number(shown.filter((p) => due.has(p.id)).length), hint: t('summary.clickToFilter'), onClick: () => setView('due') },
+        { id: 'noAgreement', label: t('land.plView.noAgreement'), value: f.number(shown.filter((p) => !p.agreement).length), hint: t('summary.clickToFilter'), onClick: () => setView('noAgreement') },
+        { id: 'invalid', label: t('land.plView.invalid'), value: f.number(shown.filter((p) => !p.validation?.ok).length), hint: t('summary.clickToFilter'), onClick: () => setView('invalid') },
+        { id: 'trees', label: t('land.treesPerPlot'), value: f.number(shown.length ? Math.round((treesOn / shown.length) * 10) / 10 : 0), hint: t('summary.plots.trees', { n: f.number(treesOn) }) },
+      ]} />
       <FilterBar search={q} onSearch={setQ} placeholder={t('land.searchPlots')}
         views={(['all', 'invalid', 'noAgreement', 'due'] as const).map((v) => ({ key: v, label: t(`land.plView.${v}`), active: view === v, onSelect: () => setView(v), count: plots.filter((p) => inView(p, v)).length }))}
         filters={[
@@ -94,7 +107,9 @@ function PlotList({ plots, onOpen, openId }: { plots: Plot[]; onOpen: (id: strin
         ]}
         onClear={() => { setQ(''); setType(''); setCheck(''); setView('all'); }} />
       <DataTable columns={columns} data={shown} onRowClick={(p) => onOpen(p.id)} activeId={openId} getRowId={(p) => p.id} empty={t('land.noPlots')}
+        tableId="land.plots" initialHidden={['community', 'declared', 'geometry', 'precision', 'agreement', 'trees']}
         exportCsv={{ fileName: 'plots.csv', columns: [{ header: t('land.plotId'), value: (p) => p.code ?? p.id }, { header: t('land.farmer'), value: (p) => ll.farmerName(p.farmerId) }, { header: t('land.area'), value: (p) => p.areaHa }, { header: t('land.eudrStatus'), value: (p) => p.check?.result ?? 'NOT_CHECKED' }] }} />
+      <Insights pageId="land.plots"><PlotInsights plots={shown} /></Insights>
     </>
   );
 }
@@ -119,31 +134,18 @@ function PlotMap({ plots, onOpen }: { plots: Plot[]; onOpen: (id: string) => voi
   );
 }
 
-function PlotDashboard({ plots }: { plots: Plot[] }) {
+/** Charts for the plots in the list, following its filters. */
+function PlotInsights({ plots }: { plots: Plot[] }) {
   const { t } = useT();
   const f = useFormat();
   const lk = useLookups();
   const ll = useLandLookups();
-  const area = useArea();
-  const trees = useOrgRows(useLandStore((s) => s.trees));
-  const total = plots.reduce((s, p) => s + p.areaHa, 0);
-  const withPoly = plots.filter((p) => p.polygon.length >= 3).length;
   const byType = ll.plotTypes.map((x, i) => ({ label: ll.plotTypeName(x.id), value: plots.filter((p) => p.typeId === x.id).length, index: i })).filter((x) => x.value);
   const byAgent = [...plots.reduce((m, p) => m.set(p.agentId ?? '', (m.get(p.agentId ?? '') ?? 0) + 1), new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, v]) => ({ label: lk.agent(id), value: v }));
-  const treesPerPlot = plots.length ? Math.round((trees.filter((x) => x.plotId).length / plots.length) * 10) / 10 : 0;
   return (
-    <div className="space-y-5">
-      <div className="stat-strip grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label={t('nav.plots')} value={f.number(plots.length)} />
-        <StatCard label={t('land.totalArea')} value={area(total)} />
-        <StatCard label={t('land.avgArea')} value={area(plots.length ? total / plots.length : 0)} />
-        <StatCard label={t('land.withPolygon')} value={`${f.number(plots.length ? Math.round((withPoly / plots.length) * 1000) / 10 : 0)}%`} />
-        <StatCard label={t('land.treesPerPlot')} value={f.number(treesPerPlot)} />
-      </div>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-card border border-line bg-surface p-5 shadow-soft"><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.byType')}</h3>{byType.length ? <Donut data={byType} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noPlots')}</TabEmpty>}</section>
-        <section className="rounded-card border border-line bg-surface p-5 shadow-soft"><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.byAgent')}</h3><HBars data={byAgent} format={(v) => f.number(v)} /></section>
-      </div>
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.byType')}</h3>{byType.length ? <Donut data={byType} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noPlots')}</TabEmpty>}</section>
+      <section><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.byAgent')}</h3>{byAgent.length ? <HBars data={byAgent} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noPlots')}</TabEmpty>}</section>
     </div>
   );
 }

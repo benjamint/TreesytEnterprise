@@ -4904,7 +4904,10 @@
     "noMatchHint": "Try a different search or clear the filters.",
     "cards": "Records",
     "filters": "Filters",
-    "removeFilter": "Remove filter {{name}}"
+    "removeFilter": "Remove filter {{name}}",
+    "columnsHint": "Pick the columns you want. Click a row to see every detail.",
+    "resetColumns": "Reset to default columns",
+    "columnsShown": "Columns: {{shown}} of {{total}} shown"
   },
   "form": {
     "choose": "Choose…",
@@ -8152,10 +8155,10 @@
       "NOT_FOUND": "Not found"
     },
     "tTab": {
-      "dashboard": "Dashboard",
       "list": "Trees",
       "map": "Map",
-      "review": "Test data review"
+      "review": "Test data review",
+      "insights": "Insights"
     },
     "allSpecies": "All species",
     "allRounds": "All rounds",
@@ -8227,8 +8230,7 @@
     "mapPlot": "Map a plot",
     "pTab": {
       "list": "Plots",
-      "map": "Map",
-      "dashboard": "Dashboard"
+      "map": "Map"
     },
     "plotId": "Plot ID",
     "area": "Area",
@@ -8789,7 +8791,8 @@
     "inStockOf": "In stock: {{material}}",
     "areaCleaned": "Area cleaned",
     "notReached": "No tree has reached {{period}} yet",
-    "notReachedHint": "This period starts {{from}} days after planting. Its figures will appear once trees reach it and are visited."
+    "notReachedHint": "This period starts {{from}} days after planting. Its figures will appear once trees reach it and are visited.",
+    "stockBySpecies": "Stock by species"
   },
   "ws": {
     "status": {
@@ -11040,5 +11043,76 @@
       "RISK": "The plot overlaps an area cleared after the EU cut-off date. Produce cannot go into an EU lot until this is resolved.",
       "NOT_CHECKED": "The deforestation check has not been run on this plot yet."
     }
+  },
+  "summary": {
+    "title": "Summary",
+    "customise": "Customise",
+    "pick": "Cards to show",
+    "pickHint": "Choose up to {{max}}. Your choice is saved for you on this page.",
+    "reset": "Reset to default cards",
+    "insights": "Insights",
+    "insightsHint": "Charts for the records above. Open when you need them.",
+    "followsFilters": "Figures follow your filters.",
+    "ofTotal": "of {{n}} in total",
+    "clickToFilter": "Click to show only these",
+    "nOf": "{{n}} of {{total}}",
+    "trees": {
+      "shown": "Trees in view",
+      "due": "Due for a visit",
+      "issues": "With issues",
+      "monitored": "Monitored at least once",
+      "suspectedHint": "Records to review before they count"
+    },
+    "plots": {
+      "shown": "Plots in view",
+      "avg": "Average {{area}}",
+      "risk": "EUDR risk",
+      "notChecked": "{{n}} not checked",
+      "due": "Due for monitoring",
+      "trees": "{{n}} trees on these plots"
+    },
+    "nurseries": {
+      "due": "Rounds due",
+      "noCcr": "No CCR recorded",
+      "noCcrHint": "Add one in the nursery's CCR tab",
+      "disbursed": "Seedlings disbursed",
+      "potted": "From {{n}} potted"
+    },
+    "seedlings": {
+      "note": "Stock across all species, on every tab.",
+      "ofSourced": "{{pct}} of sourced",
+      "species_one": "{{count}} species",
+      "species_other": "{{count}} species",
+      "free": "Free to assign",
+      "ofPlanted": "{{pct}} of planted"
+    },
+    "carbon": {
+      "active": "{{n}} active",
+      "survivalHint": "Alive ÷ trees assigned to projects",
+      "baselineHint": "Shown for reference, not subtracted"
+    }
+  },
+  "carbonMethod": {
+    "title": "How CO₂ is estimated",
+    "hint": "A simple estimate from alive trees and a factor per species. Not a certified figure.",
+    "stepsTitle": "The calculation",
+    "step1": "Each project has a factor for each species: the kg of CO₂ one tree takes up in a year. It starts from the species settings and can be changed for the project.",
+    "step2": "Only trees that are alive at their latest visit count. Dead and not-found trees count as zero.",
+    "step3": "CO₂ per year: add up the factor for every alive tree, then divide by 1,000 to get tonnes.",
+    "step4": "CO₂ to date: for every alive tree, multiply its factor by the years since it was planted, add them up, then divide by 1,000.",
+    "formulaYear": "CO₂ per year (t) = Σ factor ÷ 1,000",
+    "formulaToDate": "CO₂ to date (t) = Σ factor × years since planting ÷ 1,000",
+    "example": "Example: 500 alive mango trees × 22 kg = 11,000 kg, which is 11 t per year.",
+    "limitsTitle": "What it does not do",
+    "limit1": "Uses one fixed figure per species. It doesn't measure trunk width or height, and doesn't model growth or age.",
+    "limit2": "The baseline is shown but not subtracted.",
+    "limit3": "No buffer, leakage or uncertainty deductions, as certified standards require.",
+    "limit4": "Use it for tracking and planning. Don't report it as verified carbon credits.",
+    "workingTitle": "How this project's CO₂ per year is worked out",
+    "workingHint": "Alive trees × the project's factor (kg of CO₂ per tree per year). Change factors in the Species tab.",
+    "factorCol": "kg per tree per year",
+    "kgCol": "kg CO₂ per year",
+    "totalRow": "Total",
+    "reportNote": "CO₂ figures are estimates: alive trees × a fixed factor per species (kg per tree per year). The baseline is not subtracted, and there are no buffer or leakage deductions. Not a certified figure."
   }
 }

@@ -8567,8 +8567,9 @@
     "actSum": {
       "TRAINING": "{{topic}} · {{women}} femmes, {{men}} hommes",
       "PEST_CONTROL": "{{pest}} : {{treatment}}",
-      "GRAFTING_RECEIVED": "{{quantity}} {{material}} reçus {{source}}",
-      "GRAFTING_USED": "{{quantity}} {{material}} utilisés"
+      "GRAFTING_RECEIVED": "{{quantity}} {{material}} reçus",
+      "GRAFTING_USED": "{{quantity}} {{material}} utilisés",
+      "GRAFTING_RECEIVED_FROM": "{{quantity}} {{material}} reçus de {{source}}"
     },
     "graftMaterial": {
       "SCION": "greffons",
@@ -8785,8 +8786,10 @@
       "showOnMap": "Afficher {{count}} enregistrements en vérification",
       "drawerNote": "Cet enregistrement est signalé comme donnée de test possible ({{reasons}}). Il est masqué de la carte jusqu'à vérification."
     },
-    "inStockOf": "{{material}} en stock",
-    "areaCleaned": "Zone nettoyée"
+    "inStockOf": "En stock : {{material}}",
+    "areaCleaned": "Zone nettoyée",
+    "notReached": "Aucun arbre n'a encore atteint {{period}}",
+    "notReachedHint": "Cette période commence {{from}} jours après la plantation. Ses chiffres apparaîtront quand des arbres l'atteindront et seront visités."
   },
   "ws": {
     "status": {

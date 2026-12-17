@@ -293,8 +293,11 @@ export function seedLand(ops: OpsResult, settings: OrgSettings, plots: Plot[], o
     out.nurseries.forEach((n, i) => {
       if (i % 3 === 2) return;
       const base = new Date(n.batches[0]!.sownAt).getTime();
-      const when = (d: number) => day(Math.min(now - DAY, base + d * DAY));
-      const at = (d: number) => iso(Math.min(now - DAY, base + d * DAY) + 3_600_000);
+      // Young nurseries get the same sequence squeezed into the days they have had.
+      const scale = Math.max(0, Math.min(1, (now - DAY - base) / (45 * DAY)));
+      const off = (d: number) => base + Math.round(d * scale) * DAY;
+      const when = (d: number) => day(off(d));
+      const at = (d: number) => iso(off(d) + 3_600_000);
       const ev = (kind: 'PHOTO' | 'ATTENDANCE' | 'DOCUMENT', name: string, d: number) => ({ id: `${n.id}_ev${kind}${d}`, kind, name, at: at(d), by: n.createdBy });
       const list: NurseryActivity[] = [
         { id: `${n.id}_act1`, type: 'TRAINING', date: when(4), topic: fr ? 'Remplissage des sachets et semis' : 'Filling poly bags and sowing', lead: g.pick(people), attendees: { women: g.int(6, 14), men: g.int(3, 9) }, evidence: [ev('ATTENDANCE', 'attendance-sheet.jpg', 4), ev('PHOTO', 'training.jpg', 4)], at: at(4), by: n.createdBy, device: 'mobile' },

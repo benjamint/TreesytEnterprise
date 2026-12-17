@@ -118,8 +118,18 @@ function TreeDashboard({ trees }: { trees: Tree[] }) {
       <p className="text-[13px] text-muted" aria-live="polite">{t('land.showing', { what: summary })}</p>
       {filtered && s.trees === 0 ? (
         <div className="rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
-          <p className="text-[15px] font-semibold text-ink">{chosen ? t('land.noPeriodRecords', { period: period(chosen.round) }) : t('land.noFilterRecords')}</p>
-          <p className="mt-1 text-[14px] text-muted">{chosen && chosen.awaiting > 0 ? t('land.awaitingPeriod', { count: chosen.awaiting }) : t('land.tryWider')}</p>
+          {/* Why a period shows zero: no tree has reached it yet, trees are waiting for visits, or the filters exclude them. */}
+          {chosen && !chosen.visits && !chosen.awaiting ? (
+            <>
+              <p className="text-[15px] font-semibold text-ink">{t('land.notReached', { period: period(chosen.round) })}</p>
+              <p className="mt-1 text-[14px] text-muted">{t('land.notReachedHint', { from: chosen.fromDay })}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[15px] font-semibold text-ink">{chosen ? t('land.noPeriodRecords', { period: period(chosen.round) }) : t('land.noFilterRecords')}</p>
+              <p className="mt-1 text-[14px] text-muted">{chosen && chosen.awaiting > 0 ? t('land.awaitingPeriod', { count: chosen.awaiting }) : t('land.tryWider')}</p>
+            </>
+          )}
         </div>
       ) : (
         <>

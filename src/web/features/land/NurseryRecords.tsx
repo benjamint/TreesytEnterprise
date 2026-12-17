@@ -166,7 +166,7 @@ export function ManagementTab({ nursery: n }: { nursery: Nursery }) {
       case 'TRAINING': return t('land.actSum.TRAINING', { topic: a.topic ?? '', women: a.attendees?.women ?? 0, men: a.attendees?.men ?? 0 });
       case 'PEST_CONTROL': return t('land.actSum.PEST_CONTROL', { pest: a.pest ?? '', treatment: a.treatment ?? '' });
       case 'CLEANING': return a.area ?? '';
-      case 'GRAFTING': return t(`land.actSum.GRAFTING_${a.movement ?? 'RECEIVED'}`, { quantity: f.number(a.quantity ?? 0), material: t(`land.graftMaterial.${a.material ?? 'SCION'}`), source: a.materialSource ?? '' });
+      case 'GRAFTING': return t(`land.actSum.GRAFTING_${a.movement === 'USED' ? 'USED' : a.materialSource ? 'RECEIVED_FROM' : 'RECEIVED'}`, { quantity: f.number(a.quantity ?? 0), material: t(`land.graftMaterial.${a.material ?? 'SCION'}`), source: a.materialSource ?? '' });
       default: return a.notes ?? '';
     }
   };

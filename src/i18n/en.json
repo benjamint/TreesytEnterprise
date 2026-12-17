@@ -8567,8 +8567,9 @@
     "actSum": {
       "TRAINING": "{{topic}} · {{women}} women, {{men}} men",
       "PEST_CONTROL": "{{pest}}: {{treatment}}",
-      "GRAFTING_RECEIVED": "{{quantity}} {{material}} received {{source}}",
-      "GRAFTING_USED": "{{quantity}} {{material}} used"
+      "GRAFTING_RECEIVED": "{{quantity}} {{material}} received",
+      "GRAFTING_USED": "{{quantity}} {{material}} used",
+      "GRAFTING_RECEIVED_FROM": "{{quantity}} {{material}} received from {{source}}"
     },
     "graftMaterial": {
       "SCION": "scions",
@@ -8785,8 +8786,10 @@
       "showOnMap": "Show {{count}} records under review",
       "drawerNote": "This record is flagged as possible test data ({{reasons}}). It is hidden from the map until it is checked."
     },
-    "inStockOf": "{{material}} in stock",
-    "areaCleaned": "Area cleaned"
+    "inStockOf": "In stock: {{material}}",
+    "areaCleaned": "Area cleaned",
+    "notReached": "No tree has reached {{period}} yet",
+    "notReachedHint": "This period starts {{from}} days after planting. Its figures will appear once trees reach it and are visited."
   },
   "ws": {
     "status": {

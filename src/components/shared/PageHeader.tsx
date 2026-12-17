@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import Joyride, { STATUS, type Step } from 'react-joyride';
+import type { Step } from 'react-joyride';
+import { TourRunner, tourEnded } from './TourRunner';
 import { CircleHelp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -25,8 +26,8 @@ function useGenericTour(routeKey?: string) {
     setRun(true);
   }, [t, routeKey]);
   const element = run ? (
-    <Joyride steps={steps} run continuous showSkipButton showProgress scrollOffset={120}
-      callback={(d) => { if (d.status === STATUS.FINISHED || d.status === STATUS.SKIPPED) setRun(false); }}
+    <TourRunner steps={steps} run continuous showSkipButton showProgress scrollOffset={120}
+      callback={(d) => { if (tourEnded(d.status)) setRun(false); }}
       locale={{ back: t('mobile.back'), close: t('common.close'), last: t('tour.done'), next: t('tour.next'), skip: t('tour.skip') }}
       styles={{ options: { primaryColor: 'rgb(var(--brand))', zIndex: 80, textColor: 'rgb(var(--body))', backgroundColor: 'rgb(var(--surface))', arrowColor: 'rgb(var(--surface))' }, tooltip: { borderRadius: 12, padding: 16, fontSize: 14 }, tooltipContent: { padding: '8px 4px' }, buttonNext: { borderRadius: 8, fontSize: 13, padding: '8px 12px' }, buttonBack: { fontSize: 13 }, buttonSkip: { fontSize: 13 } }} />
   ) : null;

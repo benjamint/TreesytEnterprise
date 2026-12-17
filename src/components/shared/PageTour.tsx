@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import Joyride, { STATUS, type Step } from 'react-joyride';
+import type { Step } from 'react-joyride';
+import { TourRunner, tourEnded } from './TourRunner';
 import { useT } from '@/stores/hooks';
 
 /**
@@ -16,19 +17,19 @@ export function usePageTour(extra: Step[] = []) {
     ...extra,
     { target: '[data-tour="page-tour"]', content: t('placeholder.sampleTour3') },
   ];
-  const element = (
-    <Joyride
+  const element = run ? (
+    <TourRunner
       steps={steps}
       run={run}
       continuous
       showSkipButton
       showProgress
       callback={(data) => {
-        if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) setRun(false);
+        if (tourEnded(data.status)) setRun(false);
       }}
       locale={{ back: t('mobile.back'), close: t('common.close'), last: t('common.close'), next: '→', skip: t('common.cancel') }}
       styles={{ options: { primaryColor: 'rgb(var(--brand))', zIndex: 80, textColor: '#33413B' } }}
     />
-  );
+  ) : null;
   return { start, element };
 }

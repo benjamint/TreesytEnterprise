@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable, downloadCsv } from '@/components/shared/DataTable';
 import { StatCard } from '@/components/shared/StatCard';
+import { HintWrap } from '@/components/shared/StatusBadge';
 import { FilePick } from '@/components/shared/FilePick';
 import { Field } from '@/components/shared/Field';
 import { DetailDrawer, Facts, FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
@@ -30,7 +31,7 @@ const ISSUES = ['termites', 'livestock', 'fire', 'mistletoe', 'pests'];
 
 export function StateBadge({ state }: { state: TreeState }) {
   const { t } = useT();
-  return <Badge tone={state === 'ALIVE' ? 'success' : state === 'DEAD' ? 'danger' : 'warning'}>{t(`land.state.${state}`)}</Badge>;
+  return <HintWrap hint={t(`landHint.state.${state}`)}><Badge tone={state === 'ALIVE' ? 'success' : state === 'DEAD' ? 'danger' : 'warning'}>{t(`land.state.${state}`)}</Badge></HintWrap>;
 }
 
 /** Tree monitoring (PRD I3): dashboard, register, map and the visit history of each tree. */

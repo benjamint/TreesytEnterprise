@@ -8,6 +8,7 @@ import { AlertTriangle, CheckCircle2, CircleDashed } from 'lucide-react';
 import type { DeforestationResult, Plot, PlotValidation, Tree, TreeState } from '@/types';
 import { Legend } from '@/components/charts/charts';
 import { Badge } from '@/components/ui/badge';
+import { HintWrap } from '@/components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
 import { useFarmerStore } from '@/stores/farmerStore';
 import { useFormat, useLang, useOrgRows, useOrgSettings, useT } from '@/stores/hooks';
@@ -41,7 +42,7 @@ export function CheckBadge({ result }: { result?: DeforestationResult }) {
   const { t } = useT();
   const r = result ?? 'NOT_CHECKED';
   const Icon = r === 'CLEAR' ? CheckCircle2 : r === 'RISK' ? AlertTriangle : CircleDashed;
-  return <Badge tone={r === 'CLEAR' ? 'success' : r === 'RISK' ? 'danger' : 'warning'}><Icon className="h-3 w-3" /> {t(`land.check.${r}`)}</Badge>;
+  return <HintWrap hint={t(`landHint.check.${r}`)}><Badge tone={r === 'CLEAR' ? 'success' : r === 'RISK' ? 'danger' : 'warning'}><Icon className="h-3 w-3" /> {t(`land.check.${r}`)}</Badge></HintWrap>;
 }
 
 /** Validation results: closed ring, no self-intersection, ≥ N decimals, polygon over the area limit, overlaps. */

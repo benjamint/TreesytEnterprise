@@ -100,6 +100,7 @@ const MapPlotScreen = lazy(() => import('@/mobile/flows/land/PlotScreens').then(
 const PlotMonitorScreen = lazy(() => import('@/mobile/flows/land/PlotScreens').then((m) => ({ default: m.PlotMonitorScreen })));
 const PlotsHomeScreen = lazy(() => import('@/mobile/flows/land/PlotScreens').then((m) => ({ default: m.PlotsHomeScreen })));
 const SeedlingsPage = lazy(() => import('@/web/features/land/SeedlingsPage').then((m) => ({ default: m.SeedlingsPage })));
+const LandOverviewPage = lazy(() => import('@/web/features/land/LandOverviewPage').then((m) => ({ default: m.LandOverviewPage })));
 const TreesPage = lazy(() => import('@/web/features/land/TreesPage').then((m) => ({ default: m.TreesPage })));
 const PlotsPage = lazy(() => import('@/web/features/land/PlotsPage').then((m) => ({ default: m.PlotsPage })));
 const EudrPage = lazy(() => import('@/web/features/land/EudrPage').then((m) => ({ default: m.EudrPage })));
@@ -154,7 +155,7 @@ const ResolveScreen = lazy(() => import('@/mobile/flows/warehouse/WarehouseScree
 const WarehouseExpensesScreen = lazy(() => import('@/mobile/flows/warehouse/WarehouseScreens').then((m) => ({ default: m.WarehouseExpensesScreen })));
 const WarehouseScreen = lazy(() => import('@/mobile/flows/warehouse/WarehouseScreens').then((m) => ({ default: m.WarehouseScreen })));
 
-const CUSTOM = new Set(['dashboard', 'ai', 'helpMobile', 'settings', 'platform', 'account', 'communities', 'communitiesMap', 'farmers', 'groups', 'dataQuality', 'imports', 'locations', 'forms', 'optionLists', 'purchaseRequests', 'purchases', 'bags', 'expenses', 'reconciliation', 'priceBoard', 'payments', 'wallets', 'aggregators', 'support', 'recovery', 'providers', 'allocations', 'warehouses', 'inbound', 'outbound', 'stockCounts', 'warehouseExpenses', 'dispatch', 'salesContracts', 'traceboard', 'nurseries', 'seedlings', 'trees', 'plots', 'eudr', 'carbon', 'workshops', 'trainingCatalogue', 'agents', 'weeklyPlans', 'budgets', 'retirements', 'carryForwards', 'allowances', 'scores', 'compensation', 'agentReports', 'fieldActivity', 'reportingLines', 'achievements', 'reports', 'notifications', 'sync', 'audit', 'jobs', 'help', 'apiDocs', 'feedback']);
+const CUSTOM = new Set(['dashboard', 'ai', 'helpMobile', 'settings', 'platform', 'account', 'communities', 'communitiesMap', 'farmers', 'groups', 'dataQuality', 'imports', 'locations', 'forms', 'optionLists', 'purchaseRequests', 'purchases', 'bags', 'expenses', 'reconciliation', 'priceBoard', 'payments', 'wallets', 'aggregators', 'support', 'recovery', 'providers', 'allocations', 'warehouses', 'inbound', 'outbound', 'stockCounts', 'warehouseExpenses', 'dispatch', 'salesContracts', 'traceboard', 'landOverview', 'nurseries', 'seedlings', 'trees', 'plots', 'eudr', 'carbon', 'workshops', 'trainingCatalogue', 'agents', 'weeklyPlans', 'budgets', 'retirements', 'carryForwards', 'allowances', 'scores', 'compensation', 'agentReports', 'fieldActivity', 'reportingLines', 'achievements', 'reports', 'notifications', 'sync', 'audit', 'jobs', 'help', 'apiDocs', 'feedback']);
 const rel = (path: string) => path.replace(/^\/app\//, '');
 
 export const router = createBrowserRouter([
@@ -229,6 +230,7 @@ export const router = createBrowserRouter([
       { path: 'dispatch', element: <RouteGuard routeKey="dispatch"><DispatchPage /></RouteGuard> },
       { path: 'sales-contracts', element: <RouteGuard routeKey="salesContracts"><SalesContractsPage /></RouteGuard> },
       { path: 'traceboard', element: <RouteGuard routeKey="traceboard"><TraceboardPage /></RouteGuard> },
+      { path: 'land', element: <RouteGuard routeKey="landOverview"><LandOverviewPage /></RouteGuard> },
       { path: 'nurseries', element: <RouteGuard routeKey="nurseries"><NurseriesPage /></RouteGuard> },
       { path: 'seedlings', element: <RouteGuard routeKey="seedlings"><SeedlingsPage /></RouteGuard> },
       { path: 'trees', element: <RouteGuard routeKey="trees"><TreesPage /></RouteGuard> },

@@ -21,7 +21,8 @@ export const TooltipContent = React.forwardRef<React.ElementRef<typeof TooltipPr
 TooltipContent.displayName = 'TooltipContent';
 
 /** Convenience wrapper: <Tip label="…"><button/></Tip> */
-export function Tip({ label, children, side }: { label: React.ReactNode; children: React.ReactNode; side?: 'top' | 'bottom' | 'left' | 'right' }) {
+export function Tip({ label, children, side, disabled }: { label: React.ReactNode; children: React.ReactNode; side?: 'top' | 'bottom' | 'left' | 'right'; disabled?: boolean }) {
+  if (disabled) return <>{children}</>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>

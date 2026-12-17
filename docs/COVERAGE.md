@@ -346,6 +346,9 @@ Prototype-only controls (persona sign-in, demo codes and emails, open mobile win
 - [x] Sidebar sections collapse and expand (remembered in this browser; the section of the current page always stays open, collapsed sections show a page count); pin any page to a Pinned group at the top (per person)
 - [x] Muted map tiles (CARTO light, or dark in dark mode) on every map
 - [x] Lists with two or more filters show one Filters button (count badge, panel of filters, Clear filters) and removable filter chips under the toolbar; a single filter stays inline
+- [x] Trees & land overview (`/app/land`, first in the Trees & land section): six key figures with explanations (trees planted and survival with 12-month trend lines, land mapped, EUDR-ready plots, seedlings in stock, CO₂ a year); seedling-to-tree pipeline; a "Needs attention" list (plots at risk or not checked, boundaries to fix, trees and plots due a visit, overdue nursery rounds, pending transfers, draft statements); survival by planting month; plot compliance donut; plot map; species table; nurseries and carbon projects. Blocks for switched-off modules are hidden
+- [x] Table column explanations: headers with a dotted underline show what the column means on hover or keyboard focus, in English and French, across every table (descriptions are keyed to the header label, so drawers and settings tables get them too)
+- [x] Status explanations: hovering any status badge says what the status means and what happens next; tree state (alive, dead, not found) and deforestation check (clear, risk, not checked) badges too
 
 ## Feedback (bug and feature reporting)
 

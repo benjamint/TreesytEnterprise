@@ -140,7 +140,7 @@ export function StackedColumns({ data, series, format, axisFormat, xKey = 'label
 }
 
 /** Part-to-whole for a few categories, always with a labelled legend. */
-export function Donut({ data, format, center }: { data: (Datum & { index: number })[]; format: (v: number) => string; center?: ReactNode }) {
+export function Donut({ data, format, center }: { data: (Datum & { index: number; color?: string })[]; format: (v: number) => string; center?: ReactNode }) {
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   return (
     <ChartFrame table={{ head: ['', '', '%'], rows: data.map((d) => [d.label, format(d.value), `${Math.round((d.value / total) * 100)}%`]) }}>
@@ -149,7 +149,7 @@ export function Donut({ data, format, center }: { data: (Datum & { index: number
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie data={data} dataKey="value" nameKey="label" innerRadius="74%" outerRadius="100%" paddingAngle={1.5} cornerRadius={3} stroke="rgb(var(--surface))" strokeWidth={2} isAnimationActive={false}>
-                {data.map((d) => <Cell key={d.label} fill={seriesColor(d.index)} aria-label={`${d.label}: ${format(d.value)}`} />)}
+                {data.map((d) => <Cell key={d.label} fill={d.color ?? seriesColor(d.index)} aria-label={`${d.label}: ${format(d.value)}`} />)}
               </Pie>
               <Tooltip content={<ChartTooltip format={format} />} />
             </PieChart>
@@ -159,7 +159,7 @@ export function Donut({ data, format, center }: { data: (Datum & { index: number
         <ul className="w-full divide-y divide-line text-[13px]">
           {data.map((d) => (
             <li key={d.label} className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0">
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: seriesColor(d.index) }} aria-hidden="true" />
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color ?? seriesColor(d.index) }} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-body">{d.label}</span>
               <span className="tnum text-ink">{format(d.value)}</span>
               <span className="tnum w-10 text-right text-muted">{Math.round((d.value / total) * 100)}%</span>

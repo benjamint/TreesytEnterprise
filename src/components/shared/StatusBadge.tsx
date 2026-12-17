@@ -1,4 +1,6 @@
+import type * as React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Tip } from '@/components/ui/tooltip';
 import { useT } from '@/stores/hooks';
 
 type Tone = 'neutral' | 'warning' | 'info' | 'success' | 'teal' | 'paid' | 'done' | 'danger' | 'warningOutline' | 'dangerOutline' | 'unknown';
@@ -32,7 +34,15 @@ const TONES: Record<string, Tone> = {
   UNKNOWN: 'unknown',
 };
 
+/** A status pill; hovering it explains what the status means (`statusHint.<STATUS>`) when there is an explanation. */
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useT();
-  return <Badge tone={TONES[status] ?? 'neutral'}>{t(`status.${status}`, { defaultValue: status })}</Badge>;
+  const badge = <Badge tone={TONES[status] ?? 'neutral'}>{t(`status.${status}`, { defaultValue: status })}</Badge>;
+  return <HintWrap hint={t(`statusHint.${status}`, { defaultValue: '' })}>{badge}</HintWrap>;
+}
+
+/** Wraps a badge in a tooltip when there is a hint; the span gives the tooltip a DOM node to anchor to. */
+export function HintWrap({ hint, children }: { hint?: string; children: React.ReactNode }) {
+  if (!hint) return <>{children}</>;
+  return <Tip label={hint}><span className="inline-flex cursor-help">{children}</span></Tip>;
 }

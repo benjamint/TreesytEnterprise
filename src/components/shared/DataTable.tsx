@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useFormat, useT } from '@/stores/hooks';
+import { Tip } from '@/components/ui/tooltip';
+import { useColumnHint } from './columnHints';
 
 export interface ExportColumn<T> {
   header: string;
@@ -60,6 +62,7 @@ export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowI
   const [visibility, setVisibility] = useState<VisibilityState>(() => Object.fromEntries(initialHidden.map((id) => [id, false])));
   const { t } = useT();
   const f = useFormat();
+  const hintFor = useColumnHint();
   const selectable = !!getRowId && !!bulkActions;
   const { pathname } = useLocation();
   const filtersOn = useListUiStore((st) => st.path === pathname && st.active);
@@ -171,16 +174,23 @@ export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowI
               <tr key={hg.id}>
                 {hg.headers.map((h) => {
                   const sorted = h.column.getIsSorted();
+                  const label = h.column.columnDef.header;
+                  const hint = (h.column.columnDef.meta as { hint?: string } | undefined)?.hint ?? (typeof label === 'string' && label ? hintFor(label) : undefined);
+                  const text = hint ? <span className="cursor-help underline decoration-muted/70 decoration-dotted underline-offset-[3px]">{flexRender(label, h.getContext())}</span> : flexRender(label, h.getContext());
                   return (
                     <th key={h.id} scope="col" className={cn('h-9 whitespace-nowrap border-b border-line px-4 text-left align-middle text-[12px] font-medium text-muted', h.column.id === '_select' && 'w-10 pr-0')}>
-                      {h.isPlaceholder ? null : h.column.id === '_select' || (typeof h.column.columnDef.header === 'string' && !h.column.columnDef.header) || !h.column.getCanSort() ? (
-                        flexRender(h.column.columnDef.header, h.getContext())
+                      {h.isPlaceholder ? null : h.column.id === '_select' || (typeof label === 'string' && !label) ? (
+                        flexRender(label, h.getContext())
+                      ) : !h.column.getCanSort() ? (
+                        hint ? <Tip label={hint}><span tabIndex={0} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{text}</span></Tip> : text
                       ) : (
-                        <button type="button" onClick={h.column.getToggleSortingHandler()} className="-mx-1 inline-flex items-center gap-1 rounded px-1 text-[12px] font-medium text-muted transition-colors hover:text-ink" disabled={!h.column.getCanSort()}>
-                          {flexRender(h.column.columnDef.header, h.getContext())}
-                          {sorted === 'asc' && <ArrowUp className="h-3 w-3" />}
-                          {sorted === 'desc' && <ArrowDown className="h-3 w-3" />}
-                        </button>
+                        <Tip label={hint ?? ''} disabled={!hint}>
+                          <button type="button" onClick={h.column.getToggleSortingHandler()} className="-mx-1 inline-flex items-center gap-1 rounded px-1 text-[12px] font-medium text-muted transition-colors hover:text-ink">
+                            {text}
+                            {sorted === 'asc' && <ArrowUp className="h-3 w-3" />}
+                            {sorted === 'desc' && <ArrowDown className="h-3 w-3" />}
+                          </button>
+                        </Tip>
                       )}
                     </th>
                   );

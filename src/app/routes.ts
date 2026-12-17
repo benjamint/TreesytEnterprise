@@ -4,7 +4,7 @@ import {
   CreditCard, Wallet, HandHeart, RotateCcw, Wrench, Warehouse, PackageOpen, PackageCheck, ListChecks, Receipt, Send, FileSignature,
   Radar, Sprout, Leaf, Trees, Map, BadgeCheck, CloudSun, FileText, GraduationCap, UserCog, CalendarRange, PiggyBank, ReceiptText,
   Repeat, Gift, Trophy, Coins, Flag, Navigation, BarChart3, Bell, RefreshCcw, ScrollText, Timer, Settings, Building2, QrCode, LineChart,
-  Smartphone, BookOpen, UserCircle, Network, Code2, Archive, ListTree, Award, MessageSquarePlus,
+  Smartphone, BookOpen, UserCircle, Network, Code2, Archive, ListTree, Award, MessageSquarePlus, Gauge,
 } from 'lucide-react';
 import type { ModuleKey } from '@/types';
 
@@ -67,6 +67,7 @@ export const APP_ROUTES: AppRoute[] = [
   r('salesContracts', '/app/sales-contracts', FileSignature, 'salesContracts.view', 13, 'salesContracts', 'inventory', { configurable: ['salesRules', 'numbering'] }),
   r('traceboard', '/app/traceboard', Radar, 'traceboard.view', 13, 'traceboard', 'inventory', { configurable: ['salesRules', 'privacy', 'branding'] }),
 
+  r('landOverview', '/app/land', Gauge, 'trees.view', 19, 'trees', 'trees'),
   r('nurseries', '/app/nurseries', Sprout, 'nurseries.view', 14, 'nurseries', 'trees', { configurable: ['treesLand', 'forms'] }),
   r('seedlings', '/app/seedlings', Leaf, 'seedlings.view', 14, 'trees', 'trees', { configurable: ['treesLand', 'numbering'] }),
   r('trees', '/app/trees', Trees, 'trees.view', 14, 'trees', 'trees', { configurable: ['treesLand', 'forms'] }),

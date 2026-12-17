@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ClipboardCheck, List, Map as MapIcon, Plus, Sprout } from 'lucide-react';
+import { CalendarClock, ClipboardCheck, List, Map as MapIcon, Plus, Sprout } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Nursery, NurseryRound, NurseryRoundValues } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable } from '@/components/shared/DataTable';
-import { StatCard } from '@/components/shared/StatCard';
+import { Insights, SummaryStrip } from '@/components/shared/ViewPrefs';
 import { FilePick } from '@/components/shared/FilePick';
 import { Checkbox, Field } from '@/components/shared/Field';
 import { DetailDrawer, Facts, FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
@@ -57,18 +57,18 @@ export function NurseriesPage() {
   const query = q.trim().toLowerCase();
   const shown = rows.filter((n) => inView(n, view) && (!community || n.communityId === community) && (!query || [n.name, n.code, n.representative.name].some((x) => x.toLowerCase().includes(query))));
   // One calculation for every view (germinated ÷ potted, alive ÷ germinated), so the figures always agree.
-  const totals = nurseryRates(rows);
-  const bySpecies = ll.species.map((s) => ({ label: ll.speciesName(s.id), value: rows.flatMap((n) => n.batches).filter((b) => b.speciesId === s.id).reduce((a, b) => a + b.alive, 0) })).filter((x) => x.value > 0);
+  const totals = nurseryRates(shown);
+  const bySpecies = ll.species.map((s) => ({ label: ll.speciesName(s.id), value: shown.flatMap((n) => n.batches).filter((b) => b.speciesId === s.id).reduce((a, b) => a + b.alive, 0) })).filter((x) => x.value > 0);
   // Germinated and alive seedlings recorded per period.
   const history = useMemo(() => {
     const key = (iso: string) => (period === 'day' ? iso.slice(0, 10) : period === 'month' ? iso.slice(0, 7) : iso.slice(0, 4));
     const m = new Map<string, { germinated: number; alive: number }>();
-    for (const b of rows.flatMap((n) => n.batches)) for (const h of b.history) { if ((from && h.at.slice(0, 10) < from) || (to && h.at.slice(0, 10) > to)) continue; const k = key(h.at); const x = m.get(k) ?? { germinated: 0, alive: 0 }; x.germinated += h.germinated; x.alive += h.alive; m.set(k, x); }
+    for (const b of shown.flatMap((n) => n.batches)) for (const h of b.history) { if ((from && h.at.slice(0, 10) < from) || (to && h.at.slice(0, 10) > to)) continue; const k = key(h.at); const x = m.get(k) ?? { germinated: 0, alive: 0 }; x.germinated += h.germinated; x.alive += h.alive; m.set(k, x); }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12).map(([k, x]) => ({ label: period === 'month' ? f.date(`${k}-15`, 'MMM yy') : period === 'day' ? f.date(k, 'd MMM') : k, ...x }));
-  }, [rows, period, f, from, to]);
+  }, [shown, period, f, from, to]);
   const columns = useMemo<ColumnDef<Nursery, unknown>[]>(() => [
     { id: 'code', header: t('col.number'), accessorKey: 'code', cell: (c) => mono(c.getValue() as string) },
-    { id: 'name', header: t('land.nursery'), accessorKey: 'name', cell: (c) => <span className="font-medium text-ink">{c.getValue() as string}</span> },
+    { id: 'name', header: t('land.nursery'), accessorKey: 'name', cell: (c) => <span className="block max-w-[240px] truncate font-medium text-ink" title={c.getValue() as string}>{c.getValue() as string}</span> },
     { id: 'community', header: t('col.community'), accessorFn: (n) => lk.community(n.communityId) },
     { id: 'agent', header: t('col.agent'), accessorFn: (n) => lk.agent(n.agentId) },
     { id: 'fenced', header: t('land.fenced'), accessorFn: (n) => (n.fenced ? t('common.yes') : t('common.no')) },
@@ -95,21 +95,16 @@ export function NurseriesPage() {
         <span className="ml-auto text-[13px] text-muted" aria-live="polite">{scoped ? t('land.nurseriesActive', { count: rows.length, total: all.length }) : t('land.nurseriesAll', { count: all.length })}</span>
       </div>
       {scoped && rows.length === 0 ? <div className="mb-5 rounded-card border border-dashed border-line bg-surface px-6 py-8 text-center"><p className="text-[15px] font-semibold text-ink">{t('land.noNurseryActivity')}</p><p className="mt-1 text-[14px] text-muted">{t('land.tryWider')}</p></div> : <SafeSection label={t('nav.nurseries')} message={t('land.calcFailed')} retryLabel={t('land.retry')}>
-      <div className="mb-5 stat-strip grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t('nav.nurseries')} value={f.number(rows.length)} hint={t('land.roundsDueN', { count: rows.filter((n) => roundsDue(n).length).length })} icon={Sprout} />
-        <StatCard label={t('land.germinationPct')} value={`${f.number(totals.germinationPct)}%`} hint={t('land.ofPotted', { n: f.number(totals.potted) })} />
-        <StatCard label={t('land.survivalPct')} value={`${f.number(totals.survivalPct)}%`} hint={t('land.ofGerminated', { n: f.number(totals.germinated) })} />
-        <StatCard label={t('land.seedlingsAlive')} value={f.number(totals.alive)} hint={t('land.disbursedN', { n: f.number(totals.disbursed) })} />
-      </div>
-      <div className="mb-5 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-card border border-line bg-surface p-5 shadow-soft">
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-[14px] font-semibold text-ink">{t('land.germinationTrend')}</h3>
-            <div className="flex gap-1" role="group" aria-label={t('land.period')}>{(['day', 'month', 'year'] as const).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={cn('rounded-chip px-2.5 py-1 text-[12px] font-medium', period === p ? 'bg-brand text-on-brand' : 'text-muted hover:bg-canvas')}>{t(`land.periodName.${p}`)}</button>)}</div>
-          </div>
-          {history.length ? <Lines data={history} series={[{ key: 'germinated', label: t('land.germinated'), index: 0 }, { key: 'alive', label: t('land.alive'), index: 2 }]} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noRounds')}</TabEmpty>}
-        </section>
-        <section className="rounded-card border border-line bg-surface p-5 shadow-soft"><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.aliveBySpecies')}</h3>{bySpecies.length ? <HBars data={bySpecies} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noBatches')}</TabEmpty>}</section>
-      </div>
+      <SummaryStrip pageId="land.nurseries" note={t('summary.followsFilters')} cards={[
+        { id: 'shown', label: t('nav.nurseries'), value: f.number(shown.length), hint: t('summary.ofTotal', { n: f.number(all.length) }), icon: Sprout, default: true },
+        { id: 'germ', label: t('land.germinationPct'), value: `${f.number(totals.germinationPct)}%`, hint: t('land.ofPotted', { n: f.number(totals.potted) }), default: true },
+        { id: 'surv', label: t('land.survivalPct'), value: `${f.number(totals.survivalPct)}%`, hint: t('land.ofGerminated', { n: f.number(totals.germinated) }), default: true },
+        { id: 'alive', label: t('land.seedlingsAlive'), value: f.number(totals.alive), hint: t('land.disbursedN', { n: f.number(totals.disbursed) }), default: true },
+        { id: 'due', label: t('summary.nurseries.due'), value: f.number(shown.filter((n) => roundsDue(n).length).length), hint: t('summary.clickToFilter'), icon: CalendarClock, onClick: () => setView('due') },
+        { id: 'noAgreement', label: t('land.nView.noAgreement'), value: f.number(shown.filter((n) => !n.agreement).length), hint: t('summary.clickToFilter'), onClick: () => setView('noAgreement') },
+        { id: 'noCcr', label: t('summary.nurseries.noCcr'), value: f.number(shown.filter((n) => !n.ccr?.name).length), hint: t('summary.nurseries.noCcrHint') },
+        { id: 'disbursed', label: t('summary.nurseries.disbursed'), value: f.number(totals.disbursed), hint: t('summary.nurseries.potted', { n: f.number(totals.potted) }) },
+      ]} />
       </SafeSection>}
       <FilterBar search={q} onSearch={setQ} placeholder={t('land.searchNurseries')}
         views={(['all', 'due', 'noAgreement'] as const).map((v) => ({ key: v, label: t(`land.nView.${v}`), active: view === v, onSelect: () => setView(v), count: rows.filter((n) => inView(n, v)).length }))}
@@ -117,8 +112,19 @@ export function NurseriesPage() {
         onClear={() => { setQ(''); setCommunity(''); setView('all'); }}
         extra={<ModeToggle mode={mode} onMode={setMode} />} />
       {mode === 'list'
-        ? <DataTable columns={columns} data={shown} onRowClick={(n) => open(n.id)} activeId={openId} getRowId={(n) => n.id} empty={t('land.noNurseries')} exportCsv={{ fileName: 'nurseries.csv', columns: [{ header: t('col.number'), value: (n) => n.code }, { header: t('land.nursery'), value: (n) => n.name }, { header: t('land.alive'), value: (n) => nurseryTotals(n).alive }, { header: t('land.germinationPct'), value: (n) => nurseryTotals(n).germinationPct }, { header: t('land.survivalPct'), value: (n) => nurseryTotals(n).survivalPct }, { header: t('land.latestCol'), value: (n) => { const e = latestNurseryEvent(n, lots, movements); return e ? `${t(`land.evKind.${e.kind}`)} ${e.at.slice(0, 10)}` : ''; } }, { header: t('land.ccr.col'), value: (n) => n.ccr?.name ?? '' }] }} />
+        ? <DataTable columns={columns} data={shown} onRowClick={(n) => open(n.id)} activeId={openId} getRowId={(n) => n.id} empty={t('land.noNurseries')} tableId="land.nurseries" initialHidden={['code', 'agent', 'community', 'fenced', 'water', 'batches', 'next', 'rep']} exportCsv={{ fileName: 'nurseries.csv', columns: [{ header: t('col.number'), value: (n) => n.code }, { header: t('land.nursery'), value: (n) => n.name }, { header: t('land.alive'), value: (n) => nurseryTotals(n).alive }, { header: t('land.germinationPct'), value: (n) => nurseryTotals(n).germinationPct }, { header: t('land.survivalPct'), value: (n) => nurseryTotals(n).survivalPct }, { header: t('land.latestCol'), value: (n) => { const e = latestNurseryEvent(n, lots, movements); return e ? `${t(`land.evKind.${e.kind}`)} ${e.at.slice(0, 10)}` : ''; } }, { header: t('land.ccr.col'), value: (n) => n.ccr?.name ?? '' }] }} />
         : <LandMap ariaLabel={t('nav.nurseries')} height={520} points={shown.map((n) => ({ id: n.id, lat: n.gps.lat, lng: n.gps.lng, color: roundsDue(n).length ? 'rgb(var(--danger))' : 'var(--series-3)', label: `${n.name} · ${f.number(nurseryTotals(n).alive)}`, onClick: () => open(n.id) }))} legend={[{ label: t('land.onTrack'), color: 'var(--series-3)' }, { label: t('land.roundDue'), color: 'rgb(var(--danger))' }]} />}
+      {!(scoped && rows.length === 0) && <Insights pageId="land.nurseries"><SafeSection label={t('summary.insights')} message={t('land.calcFailed')} retryLabel={t('land.retry')}>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section>
+            <div className="mb-3 flex items-center justify-between"><h3 className="text-[14px] font-semibold text-ink">{t('land.germinationTrend')}</h3>
+              <div className="flex gap-1" role="group" aria-label={t('land.period')}>{(['day', 'month', 'year'] as const).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={cn('rounded-chip px-2.5 py-1 text-[12px] font-medium', period === p ? 'bg-brand text-on-brand' : 'text-muted hover:bg-canvas')}>{t(`land.periodName.${p}`)}</button>)}</div>
+            </div>
+            {history.length ? <Lines data={history} series={[{ key: 'germinated', label: t('land.germinated'), index: 0 }, { key: 'alive', label: t('land.alive'), index: 2 }]} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noRounds')}</TabEmpty>}
+          </section>
+          <section><h3 className="mb-3 text-[14px] font-semibold text-ink">{t('land.aliveBySpecies')}</h3>{bySpecies.length ? <HBars data={bySpecies} format={(v) => f.number(v)} /> : <TabEmpty>{t('land.noBatches')}</TabEmpty>}</section>
+        </div>
+      </SafeSection></Insights>}
       {current && <NurseryDrawer key={current.id} nursery={current} onClose={close} />}
       {creating && <NewNurserySheet onClose={(id) => { setCreating(false); if (id) open(id); }} />}
     </>

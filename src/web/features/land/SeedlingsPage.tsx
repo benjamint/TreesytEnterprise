@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRightLeft, HandCoins, PackagePlus, Send, UserPlus } from 'lucide-react';
+import { ArrowRightLeft, HandCoins, PackagePlus, Send, Sprout, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SeedlingAllocation, SeedlingLot } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable } from '@/components/shared/DataTable';
+import { ColumnMenu, SummaryStrip, useColumnPrefs, type SummaryCard } from '@/components/shared/ViewPrefs';
 import { Field } from '@/components/shared/Field';
 import { FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
 import { answerTransfer, assignToAgent, assignToFarmer, farmerSeedlings, lotAvailable, receiveLot, seedlingStock, transferToCompany } from '@/services/landService';
@@ -35,14 +36,16 @@ export function SeedlingsPage() {
   const [tab, setTab] = usePageTab(TABS, 'stock');
   const incoming = useLandStore((s) => s.allocations).filter((a) => a.kind === 'TO_COMPANY' && a.toOrgId === orgId && a.consent?.status === 'PENDING');
   const [receiving, setReceiving] = useState(false);
+  const stock = useSeedlingStock();
   return (
     <>
       <PageHeader eyebrow={t('nav.section.trees')} title={t('nav.seedlings')} description={t('pages.seedlings')}
         primary={<PermissionGate permission="seedlings.create"><Button onClick={() => setReceiving(true)}><PackagePlus /> {t('land.receiveLot')}</Button></PermissionGate>} />
+      <SeedlingSummary rows={stock} onFree={() => setTab('sourcing')} />
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
         {TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-[14px] font-medium', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>{t(`land.sTab.${k}`)}{k === 'transfers' && incoming.length > 0 && <span className="ml-1.5 rounded-full bg-danger px-1.5 text-[11px] text-white dark:text-canvas">{incoming.length}</span>}</button>)}
       </div>
-      {tab === 'stock' && <StockTab />}
+      {tab === 'stock' && <StockTab rows={stock} />}
       {tab === 'sourcing' && <SourcingTab />}
       {tab === 'disbursement' && <DisbursementTab />}
       {tab === 'allocations' && <AllocationsTab />}
@@ -53,25 +56,59 @@ export function SeedlingsPage() {
   );
 }
 
-function StockTab() {
-  const { t } = useT();
-  const f = useFormat();
+const STOCK_COLS = ['sourced', 'inNursery', 'withAgents', 'withBuyers', 'allocated', 'planted', 'alive', 'dead', 'returned', 'damaged', 'unassigned'] as const;
+type StockRow = ReturnType<typeof seedlingStock>[number];
+
+function useSeedlingStock() {
   const { orgId } = useActor();
-  const ll = useLandLookups();
   const lots = useLandStore((s) => s.lots);
   const allocations = useLandStore((s) => s.allocations);
   const trees = useLandStore((s) => s.trees);
   const nurseries = useLandStore((s) => s.nurseries);
   const movements = useLandStore((s) => s.movements);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => seedlingStock(orgId), [orgId, lots, allocations, trees, nurseries, movements]);
+  return useMemo(() => seedlingStock(orgId), [orgId, lots, allocations, trees, nurseries, movements]);
+}
+
+/** Stock totals across species, above every Seedlings tab, so the numbers stay in view while working in a tab. */
+function SeedlingSummary({ rows, onFree }: { rows: StockRow[]; onFree: () => void }) {
+  const { t } = useT();
+  const f = useFormat();
+  const sum = (k: (typeof STOCK_COLS)[number]) => rows.reduce((s, r) => s + r[k], 0);
+  const pct = (n: number) => (sum('sourced') ? `${f.number(Math.round((n / sum('sourced')) * 1000) / 10)}%` : '—');
+  const card = (id: (typeof STOCK_COLS)[number], extra: Partial<SummaryCard> = {}): SummaryCard => ({ id, label: t(`land.stock.${id}`), value: f.number(sum(id)), hint: t('summary.seedlings.ofSourced', { pct: pct(sum(id)) }), ...extra });
+  return (
+    <SummaryStrip pageId="land.seedlings" note={t('summary.seedlings.note')} cards={[
+      card('sourced', { hint: t('summary.seedlings.species', { count: rows.length }), icon: Sprout, default: true }),
+      card('unassigned', { default: true, hint: t('summary.seedlings.free'), onClick: onFree }),
+      card('withAgents', { default: true }),
+      card('planted', { default: true }),
+      card('alive', { default: true, hint: sum('planted') ? t('summary.seedlings.ofPlanted', { pct: `${f.number(Math.round((sum('alive') / sum('planted')) * 1000) / 10)}%` }) : '—' }),
+      card('inNursery'),
+      card('withBuyers'),
+      card('dead'),
+      card('returned'),
+      card('damaged'),
+    ]} />
+  );
+}
+
+function StockTab({ rows }: { rows: StockRow[] }) {
+  const { t } = useT();
+  const f = useFormat();
+  const ll = useLandLookups();
+  const prefs = useColumnPrefs('land.seedlingStock', ['withBuyers', 'allocated', 'dead', 'returned', 'damaged']);
+  const cols = STOCK_COLS.filter((c) => prefs.visibility[c] !== false);
   const total = (k: keyof (typeof rows)[number]) => rows.reduce((s, r) => s + (r[k] as number), 0);
-  const cols = ['sourced', 'inNursery', 'withAgents', 'withBuyers', 'allocated', 'planted', 'alive', 'dead', 'returned', 'damaged', 'unassigned'] as const;
   return (
     <div className="space-y-4">
     <TracePanel />
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-soft">
-      <table className="w-full min-w-[1040px] text-[14px]">
+      <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-line px-4 py-1.5">
+        <span className="text-[13px] text-muted">{t('land.stockBySpecies')}</span>
+        <ColumnMenu items={STOCK_COLS.map((c) => ({ id: c, label: t(`land.stock.${c}`), visible: prefs.visibility[c] !== false }))} onToggle={(id, v) => prefs.set({ ...prefs.visibility, [id]: v })} onReset={prefs.reset} customised={prefs.customised} />
+      </div>
+      <table className="w-full min-w-[560px] text-[14px]">
         <thead><tr className="border-b border-line bg-canvas text-left text-[12px] text-label"><th className="px-4 py-3 font-semibold">{t('land.species')}</th>{cols.map((c) => <th key={c} className="px-3 py-3 text-right font-semibold">{t(`land.stock.${c}`)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => <tr key={r.speciesId} className="border-b border-line"><td className="px-4 py-2.5 font-medium text-ink">{ll.speciesName(r.speciesId)}</td>{cols.map((c) => <td key={c} className={cn('tnum px-4 py-2.5 text-right', c === 'unassigned' && r.unassigned > 0 && 'font-semibold text-ink')}>{f.number(r[c])}</td>)}</tr>)}
@@ -99,7 +136,7 @@ function SourcingTab() {
   const free = useMemo(() => new Map(rows.map((l) => [l.id, lotAvailable(l).length])), [rows, allocations]);
   const columns = useMemo<ColumnDef<SeedlingLot, unknown>[]>(() => [
     { id: 'number', header: t('col.number'), accessorKey: 'number', cell: (c) => mono(c.getValue() as string) },
-    { id: 'source', header: t('land.source'), accessorFn: (l) => (l.source === 'NURSERY' ? nurseries.find((n) => n.id === l.nurseryId)?.name ?? t('land.sourceUnavailable') : l.supplierName || t('land.sourceUnavailable')), cell: (c) => <span><Badge tone={c.row.original.source === 'NURSERY' ? 'teal' : 'info'}>{t(`land.lotSource.${c.row.original.source}`)}</Badge> <span className="ml-1">{c.getValue() as string}</span></span> },
+    { id: 'source', header: t('land.source'), accessorFn: (l) => (l.source === 'NURSERY' ? nurseries.find((n) => n.id === l.nurseryId)?.name ?? t('land.sourceUnavailable') : l.supplierName || t('land.sourceUnavailable')), cell: (c) => <span><Badge tone={c.row.original.source === 'NURSERY' ? 'teal' : 'info'}>{t(`land.lotSource.${c.row.original.source}`)}</Badge> <span className="ml-1 inline-block max-w-[140px] truncate align-middle" title={c.getValue() as string}>{c.getValue() as string}</span></span> },
     { id: 'species', header: t('land.species'), accessorFn: (l) => ll.speciesName(l.speciesId) },
     { id: 'qty', header: t('col.quantity'), accessorKey: 'quantity', cell: (c) => f.number(c.getValue() as number) },
     { id: 'codes', header: t('land.codes'), accessorFn: (l) => `${l.codeFrom} – ${l.codeTo}`, cell: (c) => <span className="whitespace-nowrap font-mono text-[12px]">{c.getValue() as string}</span> },
@@ -110,7 +147,7 @@ function SourcingTab() {
   ], [t, f, ll, nurseries, free]);
   return (
     <>
-      <DataTable columns={columns} data={[...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt))} onRowClick={(l) => open(l.id)} activeId={openId} getRowId={(l) => l.id} empty={t('land.noLots')} />
+      <DataTable columns={columns} data={[...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt))} onRowClick={(l) => open(l.id)} activeId={openId} getRowId={(l) => l.id} empty={t('land.noLots')} tableId="land.seedlingLots" initialHidden={['codes', 'cost']} />
       {assign && <AssignDialog lot={assign} onClose={() => setAssign(null)} />}
       {opened && <LotDrawer key={opened.id} lot={opened} onClose={close} />}
     </>
@@ -159,7 +196,7 @@ function AllocationsTab() {
           </ol>
         </section>
       )}
-      <DataTable columns={columns} data={shown} getRowId={(a) => a.id} empty={t('land.noAllocations')} exportCsv={{ fileName: 'seedling-allocations.csv', columns: [{ header: t('col.date'), value: (a) => a.createdAt.slice(0, 10) }, { header: t('col.type'), value: (a) => a.kind }, { header: t('land.to'), value: (a) => (a.kind === 'TO_BUYER' ? a.buyer?.name ?? '' : a.kind === 'TO_AGENT' ? lk.agent(a.agentId) : ll.farmerName(a.farmerId)) }, { header: t('land.species'), value: (a) => ll.speciesName(a.speciesId) }, { header: t('col.quantity'), value: (a) => a.quantity }, { header: t('land.codes'), value: (a) => a.codes.join(' ') }] }} />
+      <DataTable columns={columns} data={shown} getRowId={(a) => a.id} empty={t('land.noAllocations')} tableId="land.allocations" initialHidden={['community', 'codes', 'agent', 'device']} exportCsv={{ fileName: 'seedling-allocations.csv', columns: [{ header: t('col.date'), value: (a) => a.createdAt.slice(0, 10) }, { header: t('col.type'), value: (a) => a.kind }, { header: t('land.to'), value: (a) => (a.kind === 'TO_BUYER' ? a.buyer?.name ?? '' : a.kind === 'TO_AGENT' ? lk.agent(a.agentId) : ll.farmerName(a.farmerId)) }, { header: t('land.species'), value: (a) => ll.speciesName(a.speciesId) }, { header: t('col.quantity'), value: (a) => a.quantity }, { header: t('land.codes'), value: (a) => a.codes.join(' ') }] }} />
     </>
   );
 }

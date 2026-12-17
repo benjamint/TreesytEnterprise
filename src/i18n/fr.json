@@ -4904,7 +4904,10 @@
     "noMatchHint": "Essayez une autre recherche ou effacez les filtres.",
     "cards": "Fiches",
     "filters": "Filtres",
-    "removeFilter": "Retirer le filtre {{name}}"
+    "removeFilter": "Retirer le filtre {{name}}",
+    "columnsHint": "Choisissez les colonnes à afficher. Cliquez sur une ligne pour voir tous les détails.",
+    "resetColumns": "Revenir aux colonnes par défaut",
+    "columnsShown": "Colonnes : {{shown}} sur {{total}} affichées"
   },
   "form": {
     "choose": "Choisir…",
@@ -8152,10 +8155,10 @@
       "NOT_FOUND": "Introuvable"
     },
     "tTab": {
-      "dashboard": "Tableau de bord",
       "list": "Arbres",
       "map": "Carte",
-      "review": "Contrôle des données de test"
+      "review": "Contrôle des données de test",
+      "insights": "Analyses"
     },
     "allSpecies": "Toutes les essences",
     "allRounds": "Toutes les tournées",
@@ -8228,8 +8231,7 @@
     "mapPlot": "Cartographier une parcelle",
     "pTab": {
       "list": "Parcelles",
-      "map": "Carte",
-      "dashboard": "Tableau de bord"
+      "map": "Carte"
     },
     "plotId": "Identifiant",
     "area": "Surface",
@@ -8789,7 +8791,8 @@
     "inStockOf": "En stock : {{material}}",
     "areaCleaned": "Zone nettoyée",
     "notReached": "Aucun arbre n'a encore atteint {{period}}",
-    "notReachedHint": "Cette période commence {{from}} jours après la plantation. Ses chiffres apparaîtront quand des arbres l'atteindront et seront visités."
+    "notReachedHint": "Cette période commence {{from}} jours après la plantation. Ses chiffres apparaîtront quand des arbres l'atteindront et seront visités.",
+    "stockBySpecies": "Stock par essence"
   },
   "ws": {
     "status": {
@@ -11040,5 +11043,76 @@
       "RISK": "La parcelle chevauche une zone déboisée après la date limite de l’UE. Sa production ne peut entrer dans un lot UE tant que ce n’est pas réglé.",
       "NOT_CHECKED": "Le contrôle de déforestation n’a pas encore été fait sur cette parcelle."
     }
+  },
+  "summary": {
+    "title": "Résumé",
+    "customise": "Personnaliser",
+    "pick": "Cartes à afficher",
+    "pickHint": "Jusqu’à {{max}}. Votre choix est enregistré pour vous sur cette page.",
+    "reset": "Revenir aux cartes par défaut",
+    "insights": "Analyses",
+    "insightsHint": "Graphiques des enregistrements ci-dessus. À ouvrir au besoin.",
+    "followsFilters": "Les chiffres suivent vos filtres.",
+    "ofTotal": "sur {{n}} au total",
+    "clickToFilter": "Cliquez pour n’afficher que ceux-ci",
+    "nOf": "{{n}} sur {{total}}",
+    "trees": {
+      "shown": "Arbres affichés",
+      "due": "Visite à faire",
+      "issues": "Avec problèmes",
+      "monitored": "Suivis au moins une fois",
+      "suspectedHint": "À vérifier avant d’être comptés"
+    },
+    "plots": {
+      "shown": "Parcelles affichées",
+      "avg": "Moyenne {{area}}",
+      "risk": "Risque RDUE",
+      "notChecked": "{{n}} non vérifiées",
+      "due": "Suivi à faire",
+      "trees": "{{n}} arbres sur ces parcelles"
+    },
+    "nurseries": {
+      "due": "Tournées à faire",
+      "noCcr": "Aucun CCR enregistré",
+      "noCcrHint": "Ajoutez-le dans l’onglet CCR de la pépinière",
+      "disbursed": "Plants distribués",
+      "potted": "Sur {{n}} mis en pot"
+    },
+    "seedlings": {
+      "note": "Stock toutes essences, sur chaque onglet.",
+      "ofSourced": "{{pct}} des plants reçus",
+      "species_one": "{{count}} essence",
+      "species_other": "{{count}} essences",
+      "free": "Libres à affecter",
+      "ofPlanted": "{{pct}} des plantés"
+    },
+    "carbon": {
+      "active": "{{n}} actifs",
+      "survivalHint": "Vivants ÷ arbres affectés aux projets",
+      "baselineHint": "Affichée pour référence, non déduite"
+    }
+  },
+  "carbonMethod": {
+    "title": "Comment le CO₂ est estimé",
+    "hint": "Une estimation simple à partir des arbres vivants et d’un facteur par essence. Pas un chiffre certifié.",
+    "stepsTitle": "Le calcul",
+    "step1": "Chaque projet a un facteur par essence : les kg de CO₂ absorbés par un arbre en un an. Il vient des paramètres des essences et peut être modifié pour le projet.",
+    "step2": "Seuls les arbres vivants à leur dernière visite comptent. Les arbres morts ou introuvables comptent pour zéro.",
+    "step3": "CO₂ par an : on additionne le facteur de chaque arbre vivant, puis on divise par 1 000 pour obtenir des tonnes.",
+    "step4": "CO₂ à ce jour : pour chaque arbre vivant, on multiplie son facteur par les années depuis la plantation, on additionne, puis on divise par 1 000.",
+    "formulaYear": "CO₂ par an (t) = Σ facteur ÷ 1 000",
+    "formulaToDate": "CO₂ à ce jour (t) = Σ facteur × années depuis la plantation ÷ 1 000",
+    "example": "Exemple : 500 manguiers vivants × 22 kg = 11 000 kg, soit 11 t par an.",
+    "limitsTitle": "Ce que le calcul ne fait pas",
+    "limit1": "Il utilise un chiffre fixe par essence. Il ne mesure ni le diamètre ni la hauteur, et ne modélise ni la croissance ni l’âge.",
+    "limit2": "La référence est affichée mais non déduite.",
+    "limit3": "Aucune déduction de tampon, de fuite ou d’incertitude, comme l’exigent les standards certifiés.",
+    "limit4": "À utiliser pour le suivi et la planification, pas comme crédits carbone vérifiés.",
+    "workingTitle": "Comment le CO₂ par an de ce projet est calculé",
+    "workingHint": "Arbres vivants × facteur du projet (kg de CO₂ par arbre et par an). Modifiez les facteurs dans l’onglet Essences.",
+    "factorCol": "kg par arbre et par an",
+    "kgCol": "kg de CO₂ par an",
+    "totalRow": "Total",
+    "reportNote": "Les chiffres de CO₂ sont des estimations : arbres vivants × un facteur fixe par essence (kg par arbre et par an). La référence n’est pas déduite, et il n’y a aucune déduction de tampon ou de fuite. Pas un chiffre certifié."
   }
 }

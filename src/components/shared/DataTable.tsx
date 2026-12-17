@@ -3,17 +3,17 @@ import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type RowSelectionState, type SortingState, type VisibilityState,
 } from '@tanstack/react-table';
 import { useLocation } from 'react-router-dom';
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, RotateCw, SearchX, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, RotateCw, SearchX, X } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from './EmptyState';
 import { useDemoStore } from '@/stores/demoStore';
 import { useListUiStore } from '@/stores/listUiStore';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useFormat, useT } from '@/stores/hooks';
 import { Tip } from '@/components/ui/tooltip';
 import { useColumnHint } from './columnHints';
+import { ColumnMenu, useColumnPrefs } from './ViewPrefs';
 
 export interface ExportColumn<T> {
   header: string;
@@ -31,6 +31,8 @@ interface Props<T> {
   bulkActions?: (rows: T[], clear: () => void) => ReactNode;
   /** Column picker (columns need an `id` or `accessorKey`). */
   columnPicker?: boolean;
+  /** Saves each person's column choice for this table (turns the column picker on). */
+  tableId?: string;
   initialHidden?: string[];
   /** Columns hidden until picked, including ones added later (e.g. new form questions). */
   hiddenByDefault?: (columnId: string) => boolean;
@@ -56,10 +58,15 @@ export function downloadCsv(fileName: string, header: string[], rows: (string | 
 }
 
 /** Table with sorting, paging, row selection with bulk actions, column picker and CSV export (PRD 6.2). */
-export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowId, bulkActions, columnPicker, initialHidden = [], hiddenByDefault, exportCsv, empty, activeId }: Props<T>) {
+export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowId, bulkActions, columnPicker: picker, tableId, initialHidden = [], hiddenByDefault, exportCsv, empty, activeId }: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [selection, setSelection] = useState<RowSelectionState>({});
-  const [visibility, setVisibility] = useState<VisibilityState>(() => Object.fromEntries(initialHidden.map((id) => [id, false])));
+  const columnPicker = picker || !!tableId;
+  const { pathname: route } = useLocation();
+  // Every table with a column picker remembers the choice; without an id it is keyed by page and first columns.
+  const prefId = tableId ?? (picker ? `${route}#${columns.slice(0, 3).map((c) => c.id ?? '').join(',')}` : undefined);
+  const prefs = useColumnPrefs(prefId, initialHidden);
+  const visibility = prefs.visibility;
   const { t } = useT();
   const f = useFormat();
   const hintFor = useColumnHint();
@@ -98,6 +105,7 @@ export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowI
     ...Object.fromEntries(columns.map((c) => c.id ?? '').filter((id) => id && hiddenByDefault?.(id)).map((id) => [id, false])),
     ...visibility,
   }), [columns, hiddenByDefault, visibility]);
+  const setVisibility = (u: VisibilityState | ((old: VisibilityState) => VisibilityState)) => prefs.set(typeof u === 'function' ? u(effectiveVisibility) : u);
   const table = useReactTable({
     data,
     columns: allColumns,
@@ -127,7 +135,8 @@ export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowI
   const { pageIndex } = table.getState().pagination;
   const from = data.length === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min(data.length, (pageIndex + 1) * pageSize);
-  const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && c.id !== '_select');
+  // Columns without a header (row actions) always show.
+  const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && c.id !== '_select' && !(typeof c.columnDef.header === 'string' && !c.columnDef.header));
   const exportRows = () => {
     if (!exportCsv) return;
     const rows = table.getSortedRowModel().rows.map((r) => r.original);
@@ -149,19 +158,12 @@ export function DataTable<T>({ columns, data, pageSize = 10, onRowClick, getRowI
           )}
           <div className="flex gap-2">
             {columnPicker && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm"><Columns3 /> {t('table.columns')}</Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
-                  <DropdownMenuLabel>{t('table.showColumns')}</DropdownMenuLabel>
-                  {hideable.map((c) => (
-                    <DropdownMenuCheckboxItem key={c.id} checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(!!v)} onSelect={(e) => e.preventDefault()}>
-                      {typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ColumnMenu
+                items={hideable.map((c) => ({ id: c.id, label: typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id, visible: c.getIsVisible() }))}
+                onToggle={(id, v) => table.getColumn(id)?.toggleVisibility(v)}
+                onReset={prefs.reset}
+                customised={prefs.customised}
+              />
             )}
             {exportCsv && <Button variant="ghost" size="sm" onClick={exportRows} disabled={!data.length}><Download /> {t('common.export')}</Button>}
           </div>

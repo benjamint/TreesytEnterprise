@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CloudSun, Plus, Printer, Trees } from 'lucide-react';
+import { Calculator, CloudSun, Plus, Printer, Trees } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CarbonProject } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
-import { StatCard } from '@/components/shared/StatCard';
+import { Insights, SummaryStrip } from '@/components/shared/ViewPrefs';
 import { Field } from '@/components/shared/Field';
 import { DetailDrawer, Facts, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
 import { assignTreesToProject, createProject, projectStats, setCo2Factor } from '@/services/landService';
@@ -32,16 +32,22 @@ export function CarbonPage() {
   const [creating, setCreating] = useState(false);
   const stats = useMemo(() => new Map(projects.map((p) => [p.id, projectStats(p, trees)])), [projects, trees]);
   const current = projects.find((p) => p.id === openId);
-  const total = [...stats.values()].reduce((a, s) => ({ trees: a.trees + s.trees, alive: a.alive + s.alive, t: a.t + s.tPerYear }), { trees: 0, alive: 0, t: 0 });
+  const total = [...stats.values()].reduce((a, s) => ({ trees: a.trees + s.trees, alive: a.alive + s.alive, t: a.t + s.tPerYear, toDate: a.toDate + s.tToDate }), { trees: 0, alive: 0, t: 0, toDate: 0 });
+  const baseline = projects.reduce((a, p) => a + p.baselineT, 0);
+  const tonnes = (n: number) => `${f.number(n, { maximumFractionDigits: 1 })} t`;
   return (
     <>
       <PageHeader eyebrow={t('nav.section.trees')} title={t('nav.carbon')} description={t('pages.carbon')}
         primary={<PermissionGate permission="carbon.create"><Button onClick={() => setCreating(true)}><Plus /> {t('land.newProject')}</Button></PermissionGate>} />
-      <div className="mb-5 stat-strip grid gap-3 sm:grid-cols-3">
-        <StatCard label={t('land.projects')} value={f.number(projects.length)} icon={CloudSun} />
-        <StatCard label={t('land.treesInProjects')} value={f.number(total.trees)} hint={t('land.aliveN', { n: f.number(total.alive) })} icon={Trees} />
-        <StatCard label={t('land.co2PerYear')} value={`${f.number(total.t, { maximumFractionDigits: 1 })} t`} hint={t('land.estimate')} />
-      </div>
+      <SummaryStrip pageId="land.carbon" cards={[
+        { id: 'projects', label: t('land.projects'), value: f.number(projects.length), hint: t('summary.carbon.active', { n: f.number(projects.filter((p) => p.status === 'ACTIVE').length) }), icon: CloudSun, default: true },
+        { id: 'trees', label: t('land.treesInProjects'), value: f.number(total.trees), hint: t('land.aliveN', { n: f.number(total.alive) }), icon: Trees, default: true },
+        { id: 'survival', label: t('land.survivalPct'), value: total.trees ? `${f.number(Math.round((total.alive / total.trees) * 1000) / 10)}%` : '—', hint: t('summary.carbon.survivalHint') },
+        { id: 'perYear', label: t('land.co2PerYear'), value: tonnes(total.t), hint: t('land.estimate'), default: true },
+        { id: 'toDate', label: t('land.co2ToDate'), value: tonnes(total.toDate), hint: t('land.estimate'), default: true },
+        { id: 'baseline', label: t('land.baseline'), value: tonnes(baseline), hint: t('summary.carbon.baselineHint') },
+      ]} />
+      <CarbonMethod className="mb-5 mt-0" />
       {projects.length ? (
         <ul className="grid gap-4 lg:grid-cols-2">{projects.map((p) => {
           const s = stats.get(p.id)!;
@@ -65,6 +71,66 @@ export function CarbonPage() {
   );
 }
 
+/** How the CO₂ figures are worked out, in plain words, so nobody reads them as a certified number. */
+export function CarbonMethod({ className }: { className?: string }) {
+  const { t } = useT();
+  return (
+    <Insights pageId="land.carbonMethod" title={t('carbonMethod.title')} hint={t('carbonMethod.hint')} className={className}>
+      <div className="grid gap-5 text-[14px] text-body lg:grid-cols-2">
+        <div>
+          <h3 className="mb-2 flex items-center gap-2 text-[14px] font-semibold text-ink"><Calculator className="h-4 w-4 text-muted" aria-hidden="true" />{t('carbonMethod.stepsTitle')}</h3>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>{t('carbonMethod.step1')}</li>
+            <li>{t('carbonMethod.step2')}</li>
+            <li>{t('carbonMethod.step3')}</li>
+            <li>{t('carbonMethod.step4')}</li>
+          </ol>
+          <div className="mt-3 space-y-1 rounded-ctl bg-canvas px-3 py-2.5 font-mono text-[12px] text-ink">
+            <div>{t('carbonMethod.formulaYear')}</div>
+            <div>{t('carbonMethod.formulaToDate')}</div>
+          </div>
+          <p className="mt-2 text-[13px] text-muted">{t('carbonMethod.example')}</p>
+        </div>
+        <div>
+          <h3 className="mb-2 text-[14px] font-semibold text-ink">{t('carbonMethod.limitsTitle')}</h3>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>{t('carbonMethod.limit1')}</li>
+            <li>{t('carbonMethod.limit2')}</li>
+            <li>{t('carbonMethod.limit3')}</li>
+            <li>{t('carbonMethod.limit4')}</li>
+          </ul>
+        </div>
+      </div>
+    </Insights>
+  );
+}
+
+/** One project's CO₂ per year broken down by species: alive trees × the project's factor. */
+function ProjectWorking({ project: p }: { project: CarbonProject }) {
+  const { t } = useT();
+  const f = useFormat();
+  const ll = useLandLookups();
+  const trees = useLandStore((s) => s.trees);
+  const s = projectStats(p, trees);
+  const rows = s.bySpecies.map((x) => ({ id: x.speciesId, alive: x.alive, factor: p.co2Factors[x.speciesId] ?? 0 }));
+  const kg = rows.reduce((a, r) => a + r.alive * r.factor, 0);
+  return (
+    <section aria-label={t('carbonMethod.workingTitle')}>
+      <h4 className="mb-1 text-[13px] font-semibold text-ink">{t('carbonMethod.workingTitle')}</h4>
+      <p className="mb-2 text-[13px] text-muted">{t('carbonMethod.workingHint')}</p>
+      <div className="overflow-x-auto rounded-ctl border border-line">
+        <table className="w-full text-[13px]">
+          <thead><tr className="border-b border-line bg-canvas text-left text-[12px] text-label">{[t('land.species'), t('land.alive'), t('carbonMethod.factorCol'), t('carbonMethod.kgCol')].map((h, i) => <th key={h} scope="col" className={cn('px-3 py-2 font-semibold', i > 0 && 'text-right')}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.id} className="border-b border-line"><td className="px-3 py-2 text-ink">{ll.speciesName(r.id)}</td><td className="tnum px-3 py-2 text-right">{f.number(r.alive)}</td><td className="tnum px-3 py-2 text-right">{`× ${f.number(r.factor)}`}</td><td className="tnum px-3 py-2 text-right">{f.number(r.alive * r.factor)}</td></tr>)}
+            <tr className="bg-canvas font-semibold"><td colSpan={3} className="px-3 py-2 text-ink">{t('carbonMethod.totalRow')}</td><td className="tnum px-3 py-2 text-right text-ink">{`${f.number(kg)} kg = ${f.number(s.tPerYear, { maximumFractionDigits: 1 })} t`}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function ProjectDrawer({ project: p, onClose }: { project: CarbonProject; onClose: () => void }) {
   const { t } = useT();
   const f = useFormat();
@@ -82,7 +148,7 @@ function ProjectDrawer({ project: p, onClose }: { project: CarbonProject; onClos
       <h1 style="font-size:20px">${esc(p.name)}</h1><div>${esc(org.legalName ?? org.name)} · ${esc(t(`land.standard.${p.standard}`))} · ${esc(p.partner?.name ?? '')}</div>
       <table><tr><td>${esc(t('land.trees'))}</td><td>${s.trees}</td></tr><tr><td>${esc(t('land.survivalPct'))}</td><td>${s.survivalPct}%</td></tr><tr><td>${esc(t('land.co2PerYear'))}</td><td>${s.tPerYear} t</td></tr><tr><td>${esc(t('land.co2ToDate'))}</td><td>${s.tToDate} t</td></tr><tr><td>${esc(t('land.baseline'))}</td><td>${p.baselineT} t</td></tr></table>
       <table><tr><th>${esc(t('land.species'))}</th><th>${esc(t('land.target'))}</th><th>${esc(t('land.assigned'))}</th><th>${esc(t('land.alive'))}</th></tr>${s.bySpecies.map((x) => `<tr><td>${esc(ll.speciesName(x.speciesId))}</td><td>${x.target}</td><td>${x.assigned}</td><td>${x.alive}</td></tr>`).join('')}</table>
-      <p style="font-size:13px;margin-top:20px">${esc(p.monitoringPlan)}</p><script>window.onload=()=>window.print()</script></body></html>`);
+      <p style="font-size:13px;margin-top:20px">${esc(p.monitoringPlan)}</p><p style="font-size:12px;color:#555;margin-top:16px">${esc(t('carbonMethod.reportNote'))}</p><script>window.onload=()=>window.print()</script></body></html>`);
     w.document.close();
   };
   return (
@@ -99,6 +165,7 @@ function ProjectDrawer({ project: p, onClose }: { project: CarbonProject; onClos
                   [t('land.standardCol'), t(`land.standard.${p.standard}`)], [t('land.partner'), p.partner?.name ?? '—'], [t('land.baseline'), `${f.number(p.baselineT)} tCO₂e`], [t('land.startDate'), f.date(p.startDate)],
                   [t('land.communities'), p.communityIds.map((c) => lk.community(c)).join(', ')], [t('land.plotsCol'), f.number(p.plotIds.length)],
                 ]} />
+                <ProjectWorking project={p} />
                 <div><h4 className="mb-1 text-[13px] font-semibold text-ink">{t('land.monitoringPlan')}</h4><p className="text-[14px] text-body">{p.monitoringPlan}</p></div>
               </div>
             ),

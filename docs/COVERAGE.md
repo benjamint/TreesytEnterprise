@@ -5,7 +5,7 @@ Every line is a feature found in today's backend. Ticked as the prototype builds
 **Legend:** `[x]` built · `[~]` foundation in place (engine, data or gating), screen comes in a later phase · `[ ]` not started.
 Phase numbers in brackets say which phase delivers the full screen.
 
-_Last updated: Phase 14._
+_Last updated: Green Tracker sprint._
 
 Every Settings page (29, PRD A4) has Save (toast + audit entry with before/after), Cancel, Reset to template, a leave-without-saving guard, read-only mode without the edit permission, and "Where this is used" links. Operational pages show the settings in effect (approval route, next number, tolerances).
 
@@ -360,3 +360,19 @@ Prototype-only controls (persona sign-in, demo codes and emails, open mobile win
 ## Performance and maps
 - [x] Faster first load: libraries live in their own long-cached files; French strings, the charts library, guided tours, maps and spreadsheet export load only when they are needed (startup JavaScript went from 796 KB to 522 KB compressed)
 - [x] Maps use OpenStreetMap tiles, which need no API key, shown in soft grey (dimmed in dark mode) so plots and markers stand out
+
+## Green Tracker sprint (Trees and land enhancements PRD)
+
+Open decisions in the PRD are built with a default and shown on screen as interim, so they can be confirmed or changed: inventory rules for returns/recalls/damage, proof of payment for buyers (required by default, a company setting), evidence per management activity (training and pest control by default, a company setting), and the export range (the company's limit, a year by default).
+
+- [x] 1 · Tree monitoring dashboard — Tree monitoring → Dashboard: date range, agent, monitoring period and species filters; alive, dead and not-found KPIs; a period table (primary / secondary n, window after planting, visits, dates the figures come from, trees awaiting a visit). Root cause of "second and third periods show zero": periods were matched on each tree's latest round only; they are now counted from every visit. A period no tree has reached says so. Empty and error states (no misleading numbers). Farmland/parkland linking unchanged
+- [x] 1 · Tree list — "Monitored in" (any period, from visits), agent filter, a Dead or not found view, last period and period due per tree, primary/secondary labels on every visit
+- [x] 2 · Nursery dashboard — year, date range and agent filters; a nursery counts when it had activity in the period (sowing, rounds, management records, CCR, seedlings out), not only when registered. Germination and survival use one calculation everywhere (germinated ÷ potted, alive ÷ germinated); the Trees & land overview used ÷ poly bags, which caused the mismatch
+- [x] 3 · Test data on the production map — Test data review tab: scan, reasons (test code, no farmer, test name/account, far from community), flagged records hidden from the map until checked, Mark genuine, Remove with a reason (only flagged records), removed records kept and restorable, all audited
+- [x] 4 · Nursery history and traceability — History tab (newest first, Latest marked, filter by type), Latest activity column, Seedlings tab per nursery (lots, assigned, in stock, returned, damaged, movements), lot drawer with origin ("Source unavailable" when missing), trace any seedling code from Seedlings → Stock
+- [x] 5 · Assignment quantities — Seedlings → Disbursement: picked up, given to farmers, returned, damaged, still held per assignment; change quantity (previous and new kept), record return, record damage, recall, unassign, move to another agent; quantity history and movement log; changes show in Allocations ("was n") and stock (returned, damaged columns)
+- [x] 6 · Buyers — Assign → Buyer: individual or organisation, phone, location, contact; payment (amount, method, reference, date) and proof of payment; attach or replace proof later; "No proof yet" badge
+- [x] 7 · CCR on the web — Nursery → CCR tab: add or edit (name, phone, gender, ID, role, since, notes), change history with the previous values; mobile capture unchanged. CCR column on the list ("Missing")
+- [x] 8 · Management records — Nursery → Management records: training (topic, women/men, trainer, attendance sheet), pest and disease control (pest, treatment, batches), cleaning (area), grafting materials (scions/rootstock received or used, source, stock in hand), other; evidence uploads; edits keep the previous record
+- [x] 9 · Monitoring exports — monitored trees (one row per visit, period, agent, result) from the tree list; monitored seedlings (nursery rounds) and monitoring work by agent (commission) from Seedlings → Reports; range up to the company limit (not 30 days); "no records" and "export failed" messages
+- [x] 10 · Mobile sync — a record and its photos / farmer list are saved together or not at all (a failed upload keeps the whole item on the phone with the reason and attempt count); outcome banner after every sync ("nothing was lost"); repeat submissions of the same monitoring entry are caught and explained; Demo panel can simulate a weak signal. After a tree visit the agent returns to the monitoring list

@@ -271,6 +271,10 @@ export interface LandSettings {
   eudr: { cutoffDate: string; polygonOverHa: number; minDecimals: number; operator: { name: string; eori: string; address: string } };
   /** Longest date range allowed in one tree export. */
   exportMaxDays: number;
+  /** A buyer assignment can only be saved with proof of payment (default true; open decision in the Green Tracker PRD). */
+  buyerProofRequired?: boolean;
+  /** Which nursery management activities need supporting evidence before they can be saved. */
+  activityEvidence?: Partial<Record<'TRAINING' | 'PEST_CONTROL' | 'CLEANING' | 'GRAFTING' | 'OTHER', boolean>>;
 }
 
 /** Workshops and training (PRD G3): edit rules and who counts as an attendee. */

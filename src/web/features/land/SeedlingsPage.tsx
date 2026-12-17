@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRightLeft, PackagePlus, Send, UserPlus } from 'lucide-react';
+import { ArrowRightLeft, HandCoins, PackagePlus, Send, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SeedlingAllocation, SeedlingLot } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/Gates';
 import { DataTable } from '@/components/shared/DataTable';
 import { Field } from '@/components/shared/Field';
-import { FilterBar, TabEmpty } from '@/components/shared/ListKit';
+import { FilterBar, TabEmpty, useDrawerParam } from '@/components/shared/ListKit';
 import { answerTransfer, assignToAgent, assignToFarmer, farmerSeedlings, lotAvailable, receiveLot, seedlingStock, transferToCompany } from '@/services/landService';
 import { cn } from '@/lib/utils';
 import { useFarmerStore } from '@/stores/farmerStore';
@@ -22,8 +22,10 @@ import { useActor, useCurrentOrg, useFormat, useOrgRows, useOrgSettings, useT } 
 import { useLookups } from '@/web/features/people/shared';
 import { mono } from '@/web/features/buying/common';
 import { useLandLookups, usePageTab } from './shared';
+import { assignToBuyer, buyerProofRequired } from '@/services/greenTracker';
+import { DisbursementTab, emptyPayment, ExportsPanel, InventoryRulesNote, LotDrawer, PaymentFields, paymentOf, TracePanel, type PaymentDraft } from './SeedlingMovements';
 
-const TABS = ['stock', 'sourcing', 'allocations', 'transfers'] as const;
+const TABS = ['stock', 'sourcing', 'disbursement', 'allocations', 'transfers', 'reports'] as const;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Seedlings (PRD I2): stock by species, sourcing with generated codes, assignment and allocations. */
@@ -42,7 +44,9 @@ export function SeedlingsPage() {
       </div>
       {tab === 'stock' && <StockTab />}
       {tab === 'sourcing' && <SourcingTab />}
+      {tab === 'disbursement' && <DisbursementTab />}
       {tab === 'allocations' && <AllocationsTab />}
+      {tab === 'reports' && <ExportsPanel />}
       {tab === 'transfers' && <TransfersTab />}
       {receiving && <ReceiveSheet onClose={() => { setReceiving(false); setTab('sourcing'); }} />}
     </>
@@ -58,20 +62,25 @@ function StockTab() {
   const allocations = useLandStore((s) => s.allocations);
   const trees = useLandStore((s) => s.trees);
   const nurseries = useLandStore((s) => s.nurseries);
+  const movements = useLandStore((s) => s.movements);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => seedlingStock(orgId), [orgId, lots, allocations, trees, nurseries]);
+  const rows = useMemo(() => seedlingStock(orgId), [orgId, lots, allocations, trees, nurseries, movements]);
   const total = (k: keyof (typeof rows)[number]) => rows.reduce((s, r) => s + (r[k] as number), 0);
-  const cols = ['sourced', 'inNursery', 'withAgents', 'allocated', 'planted', 'alive', 'unassigned'] as const;
+  const cols = ['sourced', 'inNursery', 'withAgents', 'withBuyers', 'allocated', 'planted', 'alive', 'dead', 'returned', 'damaged', 'unassigned'] as const;
   return (
+    <div className="space-y-4">
+    <TracePanel />
     <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-soft">
-      <table className="w-full min-w-[760px] text-[14px]">
-        <thead><tr className="border-b border-line bg-canvas text-left text-[12px] text-label"><th className="px-4 py-3 font-semibold">{t('land.species')}</th>{cols.map((c) => <th key={c} className="px-4 py-3 text-right font-semibold">{t(`land.stock.${c}`)}</th>)}</tr></thead>
+      <table className="w-full min-w-[1040px] text-[14px]">
+        <thead><tr className="border-b border-line bg-canvas text-left text-[12px] text-label"><th className="px-4 py-3 font-semibold">{t('land.species')}</th>{cols.map((c) => <th key={c} className="px-3 py-3 text-right font-semibold">{t(`land.stock.${c}`)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => <tr key={r.speciesId} className="border-b border-line"><td className="px-4 py-2.5 font-medium text-ink">{ll.speciesName(r.speciesId)}</td>{cols.map((c) => <td key={c} className={cn('tnum px-4 py-2.5 text-right', c === 'unassigned' && r.unassigned > 0 && 'font-semibold text-ink')}>{f.number(r[c])}</td>)}</tr>)}
           <tr className="bg-canvas font-semibold"><td className="px-4 py-2.5 text-ink">{t('col.total')}</td>{cols.map((c) => <td key={c} className="tnum px-4 py-2.5 text-right text-ink">{f.number(total(c))}</td>)}</tr>
         </tbody>
       </table>
       <p className="border-t border-line px-4 py-3 text-[13px] text-muted">{t('land.stockHint')}</p>
+    </div>
+    <InventoryRulesNote />
     </div>
   );
 }
@@ -83,12 +92,14 @@ function SourcingTab() {
   const rows = useOrgRows(useLandStore((s) => s.lots));
   const nurseries = useOrgRows(useLandStore((s) => s.nurseries));
   const [assign, setAssign] = useState<SeedlingLot | null>(null);
+  const [openId, open, close] = useDrawerParam();
+  const opened = rows.find((l) => l.id === openId);
   const allocations = useLandStore((s) => s.allocations);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const free = useMemo(() => new Map(rows.map((l) => [l.id, lotAvailable(l).length])), [rows, allocations]);
   const columns = useMemo<ColumnDef<SeedlingLot, unknown>[]>(() => [
     { id: 'number', header: t('col.number'), accessorKey: 'number', cell: (c) => mono(c.getValue() as string) },
-    { id: 'source', header: t('land.source'), accessorFn: (l) => (l.source === 'NURSERY' ? nurseries.find((n) => n.id === l.nurseryId)?.name ?? '—' : l.supplierName ?? '—'), cell: (c) => <span><Badge tone={c.row.original.source === 'NURSERY' ? 'teal' : 'info'}>{t(`land.lotSource.${c.row.original.source}`)}</Badge> <span className="ml-1">{c.getValue() as string}</span></span> },
+    { id: 'source', header: t('land.source'), accessorFn: (l) => (l.source === 'NURSERY' ? nurseries.find((n) => n.id === l.nurseryId)?.name ?? t('land.sourceUnavailable') : l.supplierName || t('land.sourceUnavailable')), cell: (c) => <span><Badge tone={c.row.original.source === 'NURSERY' ? 'teal' : 'info'}>{t(`land.lotSource.${c.row.original.source}`)}</Badge> <span className="ml-1">{c.getValue() as string}</span></span> },
     { id: 'species', header: t('land.species'), accessorFn: (l) => ll.speciesName(l.speciesId) },
     { id: 'qty', header: t('col.quantity'), accessorKey: 'quantity', cell: (c) => f.number(c.getValue() as number) },
     { id: 'codes', header: t('land.codes'), accessorFn: (l) => `${l.codeFrom} – ${l.codeTo}`, cell: (c) => <span className="whitespace-nowrap font-mono text-[12px]">{c.getValue() as string}</span> },
@@ -99,8 +110,9 @@ function SourcingTab() {
   ], [t, f, ll, nurseries, free]);
   return (
     <>
-      <DataTable columns={columns} data={[...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt))} getRowId={(l) => l.id} empty={t('land.noLots')} />
+      <DataTable columns={columns} data={[...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt))} onRowClick={(l) => open(l.id)} activeId={openId} getRowId={(l) => l.id} empty={t('land.noLots')} />
       {assign && <AssignDialog lot={assign} onClose={() => setAssign(null)} />}
+      {opened && <LotDrawer key={opened.id} lot={opened} onClose={close} />}
     </>
   );
 }
@@ -119,11 +131,11 @@ function AllocationsTab() {
   const shown = rows.filter((a) => (!agent || a.agentId === agent) && (!kind || a.kind === kind) && (!query || ll.farmerName(a.farmerId).toLowerCase().includes(query) || a.codes.some((c) => c.toLowerCase().includes(query)))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const columns = useMemo<ColumnDef<SeedlingAllocation, unknown>[]>(() => [
     { id: 'date', header: t('col.date'), accessorKey: 'createdAt', cell: (c) => f.date(c.getValue() as string) },
-    { id: 'kind', header: t('col.type'), accessorKey: 'kind', cell: (c) => <Badge tone={c.getValue() === 'TO_FARMER' ? 'success' : c.getValue() === 'TO_AGENT' ? 'info' : 'warning'}>{t(`land.allocKind.${c.getValue() as string}`)}</Badge> },
-    { id: 'to', header: t('land.to'), accessorFn: (a) => (a.kind === 'TO_FARMER' ? ll.farmerName(a.farmerId) : a.kind === 'TO_AGENT' ? lk.agent(a.agentId) : orgs.find((o) => o.id === a.toOrgId)?.name ?? '—') },
+    { id: 'kind', header: t('col.type'), accessorKey: 'kind', cell: (c) => <Badge tone={c.getValue() === 'TO_FARMER' ? 'success' : c.getValue() === 'TO_AGENT' ? 'info' : c.getValue() === 'TO_BUYER' ? 'paid' : 'warning'}>{t(`land.allocKind.${c.getValue() as string}`)}</Badge> },
+    { id: 'to', header: t('land.to'), accessorFn: (a) => (a.kind === 'TO_FARMER' ? ll.farmerName(a.farmerId) : a.kind === 'TO_AGENT' ? lk.agent(a.agentId) : a.kind === 'TO_BUYER' ? a.buyer?.name ?? '—' : orgs.find((o) => o.id === a.toOrgId)?.name ?? '—') },
     { id: 'community', header: t('col.community'), accessorFn: (a) => (a.communityId ? lk.community(a.communityId) : '—') },
     { id: 'species', header: t('land.species'), accessorFn: (a) => ll.speciesName(a.speciesId) },
-    { id: 'qty', header: t('col.quantity'), accessorKey: 'quantity', cell: (c) => f.number(c.getValue() as number) },
+    { id: 'qty', header: t('col.quantity'), accessorKey: 'quantity', cell: (c) => { const h = c.row.original.history; return <span className="whitespace-nowrap">{f.number(c.getValue() as number)}{h?.length ? <span className="ml-1.5 text-[12px] text-muted">{t('land.wasN', { n: f.number(h[0]!.from) })}</span> : null}</span>; } },
     { id: 'codes', header: t('land.codes'), accessorFn: (a) => (a.codes.length ? `${a.codes[0]} – ${a.codes.at(-1)}` : '—'), cell: (c) => <span className="whitespace-nowrap font-mono text-[12px]">{c.getValue() as string}</span> },
     { id: 'agent', header: t('col.agent'), accessorFn: (a) => (a.kind === 'TO_FARMER' ? lk.agent(a.agentId) : '—') },
     { id: 'device', header: t('land.recordedOn'), accessorFn: (a) => t(`people.device.${a.device ?? 'web'}`) },
@@ -136,7 +148,7 @@ function AllocationsTab() {
       <FilterBar search={q} onSearch={setQ} placeholder={t('land.searchAllocations')}
         filters={[
           { key: 'agent', label: t('col.agent'), value: agent, onChange: setAgent, options: [...new Set(rows.map((a) => a.agentId).filter(Boolean) as string[])].map((id) => ({ value: id, label: lk.agent(id) })) },
-          { key: 'kind', label: t('col.type'), value: kind, onChange: setKind, options: ['TO_AGENT', 'TO_FARMER', 'TO_COMPANY'].map((k) => ({ value: k, label: t(`land.allocKind.${k}`) })) },
+          { key: 'kind', label: t('col.type'), value: kind, onChange: setKind, options: ['TO_AGENT', 'TO_FARMER', 'TO_BUYER', 'TO_COMPANY'].map((k) => ({ value: k, label: t(`land.allocKind.${k}`) })) },
         ]}
         onClear={() => { setQ(''); setAgent(''); setKind(''); }} />
       {agent && (
@@ -147,7 +159,7 @@ function AllocationsTab() {
           </ol>
         </section>
       )}
-      <DataTable columns={columns} data={shown} getRowId={(a) => a.id} empty={t('land.noAllocations')} exportCsv={{ fileName: 'seedling-allocations.csv', columns: [{ header: t('col.date'), value: (a) => a.createdAt.slice(0, 10) }, { header: t('col.type'), value: (a) => a.kind }, { header: t('land.to'), value: (a) => ll.farmerName(a.farmerId) }, { header: t('land.species'), value: (a) => ll.speciesName(a.speciesId) }, { header: t('col.quantity'), value: (a) => a.quantity }, { header: t('land.codes'), value: (a) => a.codes.join(' ') }] }} />
+      <DataTable columns={columns} data={shown} getRowId={(a) => a.id} empty={t('land.noAllocations')} exportCsv={{ fileName: 'seedling-allocations.csv', columns: [{ header: t('col.date'), value: (a) => a.createdAt.slice(0, 10) }, { header: t('col.type'), value: (a) => a.kind }, { header: t('land.to'), value: (a) => (a.kind === 'TO_BUYER' ? a.buyer?.name ?? '' : a.kind === 'TO_AGENT' ? lk.agent(a.agentId) : ll.farmerName(a.farmerId)) }, { header: t('land.species'), value: (a) => ll.speciesName(a.speciesId) }, { header: t('col.quantity'), value: (a) => a.quantity }, { header: t('land.codes'), value: (a) => a.codes.join(' ') }] }} />
     </>
   );
 }
@@ -181,7 +193,11 @@ function AssignDialog({ lot, onClose }: { lot: SeedlingLot; onClose: () => void 
   const settings = useOrgSettings();
   const orgs = usePlatformStore((s) => s.orgs).filter((o) => o.id !== orgId && (o.type === 'SUPPLIER' || o.type === 'BOTH'));
   const free = lotAvailable(lot);
-  const [to, setTo] = useState<'agent' | 'farmer' | 'company'>('agent');
+  const [to, setTo] = useState<'agent' | 'farmer' | 'company' | 'buyer'>('agent');
+  const org = useCurrentOrg();
+  const proofRequired = buyerProofRequired(orgId);
+  const [buyer, setBuyer] = useState({ name: '', kind: 'INDIVIDUAL' as 'INDIVIDUAL' | 'ORGANISATION', phone: '', location: '', contact: '' });
+  const [pay, setPay] = useState<PaymentDraft>(emptyPayment());
   const [agentId, setAgentId] = useState(lk.agents[0]?.id ?? '');
   const [farmerQ, setFarmerQ] = useState('');
   const [farmerId, setFarmerId] = useState('');
@@ -190,11 +206,12 @@ function AssignDialog({ lot, onClose }: { lot: SeedlingLot; onClose: () => void 
   const farmers = useOrgRows(useFarmerStore((s) => s.farmers)).filter((f) => !farmerQ || `${f.firstName} ${f.lastName} ${f.farmerCode}`.toLowerCase().includes(farmerQ.toLowerCase())).slice(0, 8);
   const n = Number(qty);
   const room = farmerId ? settings.land.maxSeedlingsPerFarmer - farmerSeedlings(orgId, farmerId) : Infinity;
-  const invalid = !(n > 0) || n > free.length || (to === 'agent' && !agentId) || (to === 'farmer' && (!farmerId || n > room)) || (to === 'company' && !companyId);
+  const invalid = !(n > 0) || n > free.length || (to === 'agent' && !agentId) || (to === 'farmer' && (!farmerId || n > room)) || (to === 'company' && !companyId) || (to === 'buyer' && (!buyer.name.trim() || (proofRequired && (!pay.proof || !(Number(pay.amount) > 0)))));
   const save = () => {
     try {
       if (to === 'agent') assignToAgent(lot.id, agentId, n, userId ?? 'system');
       else if (to === 'farmer') assignToFarmer({ orgId, farmerId, speciesId: lot.speciesId, codes: free.slice(0, n), quantity: n, lotId: lot.id, actorId: userId ?? 'system' });
+      else if (to === 'buyer') assignToBuyer({ lotId: lot.id, buyer: { name: buyer.name, kind: buyer.kind, phone: buyer.phone.trim() || undefined, location: buyer.location.trim() || undefined, contact: buyer.contact.trim() || undefined }, quantity: n, payment: Number(pay.amount) > 0 ? { ...paymentOf(pay, org.currency), proofName: pay.proof } : undefined, actorId: userId ?? 'system' });
       else transferToCompany(lot.id, companyId, n, userId ?? 'system');
       toast.success(t(`land.toast.assigned.${to}`, { n }));
       onClose();
@@ -206,8 +223,8 @@ function AssignDialog({ lot, onClose }: { lot: SeedlingLot; onClose: () => void 
       <DialogContent>
         <DialogHeader><DialogTitle>{t('land.assignFrom', { number: lot.number })}</DialogTitle><DialogDescription>{t('land.freeN', { n: free.length, species: ll.speciesName(lot.speciesId) })}</DialogDescription></DialogHeader>
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('land.assignTo')}>
-            {([['agent', UserPlus], ['farmer', UserPlus], ['company', ArrowRightLeft]] as const).map(([k, Icon]) => <button key={k} type="button" role="radio" aria-checked={to === k} onClick={() => setTo(k)} className={cn('flex items-center justify-center gap-1.5 rounded-ctl border px-2 py-2.5 text-[13px] font-medium', to === k ? 'border-brand bg-brand-soft text-ink' : 'border-line text-body')}><Icon className="h-4 w-4" /> {t(`land.assignKind.${k}`)}</button>)}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t('land.assignTo')}>
+            {([['agent', UserPlus], ['farmer', UserPlus], ['buyer', HandCoins], ['company', ArrowRightLeft]] as const).map(([k, Icon]) => <button key={k} type="button" role="radio" aria-checked={to === k} onClick={() => setTo(k)} className={cn('flex items-center justify-center gap-1.5 rounded-ctl border px-2 py-2.5 text-[13px] font-medium', to === k ? 'border-brand bg-brand-soft text-ink' : 'border-line text-body')}><Icon className="h-4 w-4" /> {t(`land.assignKind.${k}`)}</button>)}
           </div>
           {to === 'agent' && <Field label={t('col.agent')}><select value={agentId} onChange={(e) => setAgentId(e.target.value)} aria-label={t('col.agent')} className={select}>{lk.agents.map((a) => <option key={a.id} value={a.id}>{lk.agent(a.id)}</option>)}</select></Field>}
           {to === 'farmer' && (
@@ -215,6 +232,19 @@ function AssignDialog({ lot, onClose }: { lot: SeedlingLot; onClose: () => void 
               <Input value={farmerQ} onChange={(e) => { setFarmerQ(e.target.value); setFarmerId(''); }} placeholder={t('land.searchFarmer')} aria-label={t('land.farmer')} />
               <ul className="mt-2 max-h-40 divide-y divide-line overflow-y-auto rounded-ctl border border-line">{farmers.map((f) => <li key={f.id}><button type="button" onClick={() => setFarmerId(f.id)} className={cn('w-full px-3 py-2 text-left text-[13px]', farmerId === f.id ? 'bg-brand-soft text-ink' : 'hover:bg-canvas')}>{`${f.firstName} ${f.lastName}`} <span className="text-muted">{`· ${f.farmerCode} · ${lk.community(f.communityId)}`}</span></button></li>)}</ul>
             </Field>
+          )}
+          {to === 'buyer' && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t('land.buyer.name')}><Input value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} aria-label={t('land.buyer.name')} /></Field>
+                <Field label={t('land.buyer.kind')}><select value={buyer.kind} onChange={(e) => setBuyer({ ...buyer, kind: e.target.value as 'INDIVIDUAL' | 'ORGANISATION' })} aria-label={t('land.buyer.kind')} className={select}>{(['INDIVIDUAL', 'ORGANISATION'] as const).map((k) => <option key={k} value={k}>{t(`land.buyer.kinds.${k}`)}</option>)}</select></Field>
+                <Field label={t('land.buyer.phone')}><Input value={buyer.phone} inputMode="tel" onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} aria-label={t('land.buyer.phone')} /></Field>
+                <Field label={t('land.buyer.location')}><Input value={buyer.location} onChange={(e) => setBuyer({ ...buyer, location: e.target.value })} aria-label={t('land.buyer.location')} /></Field>
+                {buyer.kind === 'ORGANISATION' && <div className="sm:col-span-2"><Field label={t('land.buyer.contact')}><Input value={buyer.contact} onChange={(e) => setBuyer({ ...buyer, contact: e.target.value })} aria-label={t('land.buyer.contact')} /></Field></div>}
+              </div>
+              <PaymentFields v={pay} onChange={setPay} required={proofRequired} />
+              {!proofRequired && !pay.proof && <p className="text-[12px] text-muted">{t('land.buyer.proofLater')}</p>}
+            </>
           )}
           {to === 'company' && <Field label={t('land.company')} helper={t('land.consentHint')}><select value={companyId} onChange={(e) => setCompanyId(e.target.value)} aria-label={t('land.company')} className={select}>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>}
           <Field label={t('col.quantity')}><Input type="number" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={t('col.quantity')} /></Field>

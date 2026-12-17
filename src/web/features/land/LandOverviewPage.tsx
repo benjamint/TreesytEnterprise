@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Donut, Sparkline, StackedColumns } from '@/components/charts/charts';
 import { Tip } from '@/components/ui/tooltip';
 import { routeByKey } from '@/app/routes';
-import { plotsDueMonitoring, projectStats, seedlingStock, treeDashboard, treesDue } from '@/services/landService';
+import { nurseryTotals, plotsDueMonitoring, projectStats, seedlingStock, treeDashboard, treesDue } from '@/services/landService';
 import { cn } from '@/lib/utils';
 import { useLandStore } from '@/stores/landStore';
 import { useActor, useFormat, useOrgRows, useRouteAccessFn, useT } from '@/stores/hooks';
@@ -257,8 +257,8 @@ export function LandOverviewPage() {
               {nurseries.length ? (
                 <ul className="-mx-2">
                   {nurseries.slice(0, 6).map((n) => {
-                    const sown = n.batches.reduce((s, b) => s + b.quantity, 0);
-                    const germ = n.batches.reduce((s, b) => s + b.germinated, 0);
+                    // Same rate as the Nurseries page and drawer: germinated ÷ potted (not ÷ poly bags sown).
+                    const germPct = nurseryTotals(n).germinationPct;
                     const ready = n.batches.reduce((s, b) => s + Math.max(0, b.alive - b.disbursed), 0);
                     const next = n.rounds.filter((r) => !r.doneAt).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
                     const late = next && new Date(next.dueDate).getTime() < now;
@@ -268,7 +268,7 @@ export function LandOverviewPage() {
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand"><Sprout className="h-4 w-4" aria-hidden="true" /></span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13px] font-medium text-ink">{n.name}</span>
-                            <span className="block truncate text-[12px] text-muted">{`${lk.community(n.communityId)} · ${t('landOv.germination', { pct: f.number(pct(germ, sown)) })}`}</span>
+                            <span className="block truncate text-[12px] text-muted">{`${lk.community(n.communityId)} · ${t('landOv.germination', { pct: f.number(germPct) })}`}</span>
                           </span>
                           <span className="shrink-0 text-right">
                             <span className="tnum block text-[13px] font-semibold text-ink">{f.number(ready)}</span>

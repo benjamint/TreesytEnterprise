@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useDemoActions, useDemoNotes } from '@/components/shared/useDemoNotes';
 import { MobileHeader } from '@/mobile/layout/MobileHeader';
-import { payloadKb, resolveConflict, serverVersionOf, syncOutbox, type SyncResult } from '@/services/mobileSync';
+import { partsOf, payloadKb, resolveConflict, serverVersionOf, simulateWeakSignal, syncOutbox, weakSignal, type SyncResult } from '@/services/mobileSync';
 import { useCommunityStore } from '@/stores/communityStore';
 import { useFarmerStore } from '@/stores/farmerStore';
 import { useFormat, useT } from '@/stores/hooks';
@@ -32,7 +32,11 @@ export function SyncScreen() {
   useDemoNotes([{ id: 'sync', key: 'demo.note.mobileSync' }]);
   // Demo: an office user edits the same record, so the next sync shows a conflict.
   const edit = items.find((i) => i.base && i.status !== 'conflict');
-  const demo = useMemo(() => (edit ? [{ id: 'conflict', key: 'demo.action.officeEdit', params: { label: edit.label }, run: () => bumpServer(edit) }] : []), [edit]);
+  const [weak, setWeak] = useState(weakSignal());
+  const demo = useMemo(() => [
+    ...(edit ? [{ id: 'conflict', key: 'demo.action.officeEdit', params: { label: edit.label }, run: () => bumpServer(edit) }] : []),
+    { id: 'weak', key: weak ? 'demo.action.goodSignal' : 'demo.action.weakSignal', params: {}, run: () => { simulateWeakSignal(!weak); setWeak(!weak); } },
+  ], [edit, weak]);
   useDemoActions(demo);
 
   const syncNow = async () => {
@@ -49,7 +53,7 @@ export function SyncScreen() {
     }
     setSyncing(false);
     const ok = out.filter((r) => r.outcome === 'synced').length;
-    if (out.some((r) => r.outcome !== 'synced')) toast.warning(t('mobile.sync.partial', { ok, total: out.length }));
+    if (out.some((r) => r.outcome !== 'synced')) toast.warning(t('mobile.sync.partial', { ok, total: out.length }), { description: t('mobile.sync.keptOnPhone') });
     else toast.success(out.length ? t('mobile.sync.done', { count: ok }) : t('mobile.synced'));
   };
 
@@ -83,6 +87,8 @@ export function SyncScreen() {
 
         {conflicts.map((c) => <ConflictCard key={c.id} item={c} />)}
 
+        {results.length > 0 && !syncing && <OutcomeBanner results={results} />}
+
         {results.length > 0 && (
           <section>
             <h2 className="eyebrow mb-2">{t('mobile.sync.results')}</h2>
@@ -90,7 +96,7 @@ export function SyncScreen() {
               {results.map((r) => (
                 <li key={r.id} className="flex items-start gap-3 px-4 py-3 text-[14px]">
                   {r.outcome === 'synced' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : r.outcome === 'conflict' ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />}
-                  <span className="flex-1 text-ink">{r.label}{r.error && <span className="block text-[12px] text-danger">{r.error}</span>}</span>
+                  <span className="flex-1 text-ink">{r.label}<PartsLine photos={r.photos} farmers={r.farmers} />{r.error && <span className="block text-[12px] text-danger">{t(`mobile.sync.err.${r.error}`, { defaultValue: r.error })}</span>}</span>
                   <span className="text-[12px] text-muted">{t(`mobile.sync.outcome.${r.outcome}`)}</span>
                 </li>
               ))}
@@ -107,12 +113,16 @@ export function SyncScreen() {
               {items.filter((i) => i.status !== 'conflict').map((i) => (
                 <li key={i.id} className="px-4 py-3 text-[14px]">
                   <span className="block text-ink">{i.label}</span>
-                  <span className="block text-[12px] text-muted">{t(`mobile.sync.type.${i.type}`)} · {f.relative(i.createdAt)}{i.status === 'error' ? ` · ${i.error}` : ''}</span>
+                  <PartsLine {...partsOf(i)} />
+                  <span className="block text-[12px] text-muted">{t(`mobile.sync.type.${i.type}`)} · {f.relative(i.createdAt)}{i.attempts ? ` · ${t('mobile.sync.attempts', { count: i.attempts })}` : ''}</span>
+                  {i.status === 'error' && <span className="block text-[12px] font-medium text-danger">{t(`mobile.sync.err.${i.error}`, { defaultValue: i.error ?? '' })} · {t('mobile.sync.willRetry')}</span>}
                 </li>
               ))}
             </ul>
           </section>
         )}
+
+        {weak && <p className="rounded-card border border-warning/40 bg-warning/5 px-4 py-3 text-[13px] text-body" role="status">{t('mobile.sync.weakOn')}</p>}
 
         <label className="flex items-center gap-4 rounded-card border border-line p-4">
           <span className="flex-1">
@@ -126,6 +136,33 @@ export function SyncScreen() {
         <Button size="lg" className="w-full" onClick={() => void syncNow()} disabled={syncing || !online || !items.some((i) => i.status !== 'conflict')}>
           <RefreshCw className={syncing ? 'animate-spin' : ''} /> {online ? t('mobile.syncNow') : t('mobile.sync.goOnline')}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** What a record carries besides itself: it is only saved when all of it arrived. */
+function PartsLine({ photos, farmers }: { photos?: number; farmers?: number }) {
+  const { t } = useT();
+  const bits = [photos ? t('mobile.sync.photosN', { count: photos }) : '', farmers ? t('mobile.sync.farmersN', { count: farmers }) : ''].filter(Boolean);
+  return bits.length ? <span className="block text-[12px] text-muted">{t('mobile.sync.withParts', { parts: bits.join(', ') })}</span> : null;
+}
+
+/** The result of the last sync in plain words: what went up, what stayed on the phone and why. */
+function OutcomeBanner({ results }: { results: SyncResult[] }) {
+  const { t } = useT();
+  const ok = results.filter((r) => r.outcome === 'synced').length;
+  const failed = results.filter((r) => r.outcome === 'error').length;
+  const conflicts = results.filter((r) => r.outcome === 'conflict').length;
+  const good = !failed && !conflicts;
+  return (
+    <div className={good ? 'rounded-card border border-success/40 bg-success/5 p-4' : 'rounded-card border border-warning/40 bg-warning/5 p-4'} role="status" aria-live="polite">
+      <div className="flex items-start gap-2">
+        {good ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />}
+        <div className="text-[14px]">
+          <div className="font-semibold text-ink">{good ? t('mobile.sync.allUp', { count: ok }) : t('mobile.sync.someLeft', { ok, left: failed + conflicts })}</div>
+          {!good && <p className="text-body">{[failed ? t('mobile.sync.failedN', { count: failed }) : '', conflicts ? t('mobile.sync.conflictsN', { count: conflicts }) : ''].filter(Boolean).join(' ')} {t('mobile.sync.nothingLost')}</p>}
+        </div>
       </div>
     </div>
   );

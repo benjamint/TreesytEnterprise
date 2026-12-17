@@ -181,16 +181,17 @@ const codesOut = (orgId: string) => {
   const out = new Set<string>();
   for (const a of L().allocations) {
     if (a.orgId !== orgId) continue;
-    const fromLot = a.kind === 'TO_AGENT' || (a.kind === 'TO_COMPANY' && a.consent?.status !== 'DECLINED') || (a.kind === 'TO_FARMER' && !a.agentId);
+    const fromLot = a.kind === 'TO_AGENT' || a.kind === 'TO_BUYER' || (a.kind === 'TO_COMPANY' && a.consent?.status !== 'DECLINED') || (a.kind === 'TO_FARMER' && !a.agentId);
     if (fromLot) a.codes.forEach((c) => out.add(c));
   }
   return out;
 };
 
-/** Codes in a lot not yet handed to anyone. */
+/** Codes in a lot not yet handed to anyone (damaged and returned-to-nursery codes are never available). */
 export function lotAvailable(lot: SeedlingLot): string[] {
   const out = codesOut(lot.orgId);
-  return lot.codes.filter((c) => !out.has(c));
+  const gone = new Set([...(lot.writtenOff ?? []), ...(lot.returned ?? [])]);
+  return lot.codes.filter((c) => !out.has(c) && !gone.has(c));
 }
 
 /** Codes an agent holds: given to them, not yet given to farmers. */
@@ -291,24 +292,34 @@ export function answerTransfer(allocationId: string, accept: boolean, actorId: s
   return lot;
 }
 
-/** Stock by species: sourced, in nursery, with agents, with farmers, planted, alive, unassigned. */
+/**
+ * Stock by species: sourced, in nursery, with agents, with buyers, given to farmers, planted, alive, dead,
+ * returned to nurseries, damaged and unassigned. Unassigned is counted code by code from the lots, so
+ * returns, recalls, damages and quantity changes are reflected exactly.
+ */
 export function seedlingStock(orgId: string) {
   const s = settingsOf(orgId).land;
   const lots = L().lots.filter((x) => x.orgId === orgId);
   const al = L().allocations.filter((x) => x.orgId === orgId);
   const trees = L().trees.filter((x) => x.orgId === orgId);
   const nurseries = L().nurseries.filter((x) => x.orgId === orgId);
+  const out = codesOut(orgId);
   return s.species.map((sp) => {
-    const sourced = lots.filter((x) => x.speciesId === sp.id).reduce((t, x) => t + x.quantity, 0);
+    const mine = lots.filter((x) => x.speciesId === sp.id);
+    const sourced = mine.reduce((t, x) => t + x.quantity, 0);
     const inNursery = nurseries.flatMap((n) => n.batches).filter((b) => b.speciesId === sp.id).reduce((t, b) => t + Math.max(0, b.alive - b.disbursed), 0);
     const toAgents = al.filter((x) => x.kind === 'TO_AGENT' && x.speciesId === sp.id).reduce((t, x) => t + x.quantity, 0);
     const toFarmers = al.filter((x) => x.kind === 'TO_FARMER' && x.speciesId === sp.id).reduce((t, x) => t + x.quantity, 0);
     const fromAgents = al.filter((x) => x.kind === 'TO_FARMER' && x.agentId && x.speciesId === sp.id && !x.batchId).reduce((t, x) => t + x.quantity, 0);
-    const toCompanies = al.filter((x) => x.kind === 'TO_COMPANY' && x.speciesId === sp.id && x.consent?.status !== 'DECLINED').reduce((t, x) => t + x.quantity, 0);
-    const directFromLots = al.filter((x) => x.kind === 'TO_FARMER' && !x.agentId && !x.batchId && x.speciesId === sp.id).reduce((t, x) => t + x.quantity, 0);
+    const withBuyers = al.filter((x) => x.kind === 'TO_BUYER' && x.speciesId === sp.id).reduce((t, x) => t + x.quantity, 0);
     const planted = trees.filter((t) => t.speciesId === sp.id).length;
     const alive = trees.filter((t) => t.speciesId === sp.id && t.state === 'ALIVE').length;
-    return { speciesId: sp.id, sourced, inNursery, withAgents: Math.max(0, toAgents - fromAgents), allocated: toFarmers, planted, alive, unassigned: Math.max(0, sourced - toAgents - toCompanies - directFromLots) };
+    const dead = trees.filter((t) => t.speciesId === sp.id && t.state === 'DEAD').length;
+    const returned = mine.reduce((t, x) => t + (x.returned?.length ?? 0), 0);
+    const damaged = mine.reduce((t, x) => t + (x.writtenOff?.length ?? 0), 0);
+    const gone = (x: SeedlingLot) => new Set([...(x.writtenOff ?? []), ...(x.returned ?? [])]);
+    const unassigned = mine.reduce((t, x) => { const g = gone(x); return t + x.codes.filter((c) => !out.has(c) && !g.has(c)).length; }, 0);
+    return { speciesId: sp.id, sourced, inNursery, withAgents: Math.max(0, toAgents - fromAgents), withBuyers, allocated: toFarmers, planted, alive, dead, returned, damaged, unassigned };
   });
 }
 

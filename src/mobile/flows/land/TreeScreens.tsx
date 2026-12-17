@@ -191,8 +191,9 @@ export function NurseryRoundScreen() {
   const batchValid = (bid: string) => fields.every((k) => optional.has(k) || (vals[bid]?.[k] ?? '') !== '') && Number(vals[bid]?.potted ?? 0) <= Number(vals[bid]?.polyBags ?? Infinity) && Number(vals[bid]?.germinated ?? 0) <= Number(vals[bid]?.potted ?? Infinity);
   const save = async () => {
     const values: NurseryRoundValues[] = n.batches.map((b) => ({ batchId: b.id, ...Object.fromEntries(fields.map((k) => [k, vals[b.id]?.[k] === '' ? undefined : Number(vals[b.id]?.[k])])) }));
-    const { queued } = await saveOrQueue({ orgId, userId: userId ?? '', type: 'nurseryRound', label: t('mobile.m9.roundLabel', { round: roundName(r, t), name: n.name }), payload: { nurseryId: n.id, roundId: r.id, values, photos } });
-    toast.success(t(savedKey(queued)));
+    const { queued, duplicate } = await saveOrQueue({ orgId, userId: userId ?? '', type: 'nurseryRound', label: t('mobile.m9.roundLabel', { round: roundName(r, t), name: n.name }), payload: { nurseryId: n.id, roundId: r.id, values, photos } });
+    if (duplicate) toast.info(t(queued ? 'mobile.dup.waiting' : 'mobile.dup.saved'), { description: t('mobile.dup.round', { round: roundName(r, t), name: n.name }) });
+    else toast.success(t(savedKey(queued)));
     navigate(`/m/trees/nursery/${n.id}`);
   };
   return (
@@ -339,8 +340,10 @@ export function TreeVisitScreen() {
   if (!tree) return null;
   const base = { lat: tree.gps.lat, lng: tree.gps.lng };
   const send = async (state: TreeState, v: { heightM?: number; rating?: number; issues: string[]; causeOfDeath?: string; photos: string[]; gps?: Gps; answers: Record<string, unknown> }) => {
-    const { queued } = await saveOrQueue({ orgId, userId: userId ?? '', type: 'treeVisit', label: t('mobile.m9.visitLabel', { code: tree.code, state: t(`land.state.${state}`) }), payload: { treeId: tree.id, state, ...v } });
-    toast.success(t(savedKey(queued)), { description: t('mobile.m9.visitSaved', { code: tree.code, state: t(`land.state.${state}`) }) });
+    const { queued, duplicate } = await saveOrQueue({ orgId, userId: userId ?? '', type: 'treeVisit', label: t('mobile.m9.visitLabel', { code: tree.code, state: t(`land.state.${state}`) }), payload: { treeId: tree.id, state, ...v } });
+    if (duplicate) toast.info(t(queued ? 'mobile.dup.waiting' : 'mobile.dup.saved'), { description: t('mobile.dup.visit', { code: tree.code }) });
+    else toast.success(t(savedKey(queued)), { description: t('mobile.m9.visitSaved', { code: tree.code, state: t(`land.state.${state}`) }) });
+    // Back to the monitoring list, ready for the next tree (not the home screen).
     navigate('/m/trees/visits');
   };
   const header = <MobileHeader title={`${tree.code} · ${ll.speciesName(tree.speciesId)}`} back />;

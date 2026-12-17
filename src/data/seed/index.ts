@@ -1,7 +1,7 @@
 import type {
   WeeklyPlan, BudgetRequest, Retirement, CarryForward, PenaltyRun, AllowanceRun, CommissionPeriod, AgentReport,
   AgentRepayment, Client, DispatchOrder, InsightRequest, Plot, SalesContract, Discrepancy, Inbound, StockCount, StockMovement, Transfer, WarehouseExpense,
-  FormRecord, OptionList, SurveyResponse, CarbonProject, DueDiligenceStatement, TrainingTopic, Workshop, EudrLot, ForestLossZone, Nursery, SeedlingAllocation, SeedlingLot, Tree,
+  FormRecord, OptionList, SurveyResponse, CarbonProject, DueDiligenceStatement, TrainingTopic, Workshop, EudrLot, ForestLossZone, Nursery, SeedlingAllocation, SeedlingLot, SeedlingMovement, Tree,
   FieldTask, Leader, QualityIssue, RecordDocument, SavingsEntry,
   ActivityEvent, Agent, AggregatorExpense, AggregatorPurchase, AppNotification, Bag, Community, Country, Currency, DataSharingGrant, Farmer, FarmerGroup,
   AuditEntry, Device, JobRun, KbArticle, SavedReport, SyncLog, GroupMembership, LegacyAllocation, LoanRefund, RecoveryRequest, RecoveryWindow, Repayment, ServiceProvider, SupportRequest, Invite, Lead, LoanAccount, ResetToken, Session, LocationNode, Membership, Organisation, OrgSettings, OutboxMessage, Payment, Plan, PreExpense,
@@ -94,6 +94,7 @@ export interface SeedData {
   eudrLots: EudrLot[];
   statements: DueDiligenceStatement[];
   carbonProjects: CarbonProject[];
+  seedlingMovements: SeedlingMovement[];
   trainingTopics: TrainingTopic[];
   workshops: Workshop[];
   weeklyPlans: WeeklyPlan[];
@@ -453,7 +454,7 @@ export function buildSeed(now = new Date()): SeedData {
   };
   const landData = {
     plots: lnd.flatMap((x) => x.plots), nurseries: lnd.flatMap((x) => x.nurseries), seedlingLots: lnd.flatMap((x) => x.lots), seedlingAllocations: lnd.flatMap((x) => x.allocations),
-    trees: lnd.flatMap((x) => x.trees), lossZones: lnd.flatMap((x) => x.lossZones), eudrLots: lnd.flatMap((x) => x.eudrLots), statements: lnd.flatMap((x) => x.statements), carbonProjects: lnd.flatMap((x) => x.projects),
+    trees: lnd.flatMap((x) => x.trees), lossZones: lnd.flatMap((x) => x.lossZones), eudrLots: lnd.flatMap((x) => x.eudrLots), statements: lnd.flatMap((x) => x.statements), carbonProjects: lnd.flatMap((x) => x.projects), seedlingMovements: lnd.flatMap((x) => x.movements),
   };
 
   // ---- Phase 17: a multi-company agent — a Vitara CEO agent who also buys cocoa for Kakao Ivoire ----

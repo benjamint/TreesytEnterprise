@@ -35,7 +35,8 @@
       "4": "Thursday",
       "5": "Friday",
       "6": "Saturday"
-    }
+    },
+    "remove": "Remove"
   },
   "boot": {
     "loading": "Preparing your demo workspace…",
@@ -972,18 +973,33 @@
       "registered": "Nursery {{name}} registered",
       "round": "Monitoring round done ({{round}})",
       "batchAdded": "Batch {{number}} added ({{quantity}} poly bags)",
-      "agreement": "Agreement {{name}} uploaded"
+      "agreement": "Agreement {{name}} uploaded",
+      "ccrAdded": "CCR details added: {{name}}",
+      "ccrUpdated": "CCR details updated: {{name}}",
+      "activity": "Management record added",
+      "activityEdited": "Management record corrected"
     },
     "seedling": {
       "received": "Lot {{number}} received: {{quantity}} seedlings",
       "toAgent": "{{quantity}} seedlings handed to an agent",
       "toFarmer": "{{quantity}} {{species}} seedlings received",
-      "toCompany": "{{quantity}} seedlings offered to another company"
+      "toCompany": "{{quantity}} seedlings offered to another company",
+      "adjusted": "Assignment changed from {{from}} to {{to}}",
+      "returned": "{{quantity}} seedlings returned",
+      "recalled": "{{quantity}} seedlings recalled",
+      "damaged": "{{quantity}} seedlings written off as damaged",
+      "unassigned": "{{quantity}} seedlings unassigned",
+      "moved": "{{quantity}} seedlings moved to another agent",
+      "toBuyer": "{{quantity}} seedlings assigned to {{name}}",
+      "paymentProof": "Proof of payment attached for {{name}}"
     },
     "tree": {
       "visited": "Visit: tree {{code}} alive",
       "dead": "Visit: tree {{code}} dead ({{cause}})",
-      "notFound": "Visit: tree {{code}} not found"
+      "notFound": "Visit: tree {{code}} not found",
+      "removedTest": "Removed as test data: {{reason}}",
+      "verifiedGenuine": "Checked and marked genuine",
+      "restored": "Restored after removal"
     },
     "plot": {
       "mapped": "Plot mapped ({{area}} ha)",
@@ -1710,6 +1726,28 @@
       "blockedHint": {
         "updateRequired": "Your company needs a newer app version. Your saved work stays on the phone until you update.",
         "signedOut": "The office signed this phone out. Sign in with your phone number to keep working."
+      },
+      "keptOnPhone": "The rest is still on the phone. Nothing was lost.",
+      "allUp_one": "{{count}} record synced, with all its photos",
+      "allUp_other": "All {{count}} records synced, with all their photos",
+      "someLeft": "{{ok}} synced, {{left}} still on the phone",
+      "failedN_one": "{{count}} didn't go through.",
+      "failedN_other": "{{count}} didn't go through.",
+      "conflictsN_one": "{{count}} needs your decision.",
+      "conflictsN_other": "{{count}} need your decision.",
+      "nothingLost": "Nothing was lost: they stay here until they sync.",
+      "photosN_one": "{{count}} photo",
+      "photosN_other": "{{count}} photos",
+      "farmersN_one": "{{count}} farmer",
+      "farmersN_other": "{{count}} farmers",
+      "withParts": "With {{parts}}: saved only when everything arrives",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "willRetry": "kept on the phone, tap Sync to try again",
+      "weakOn": "Weak signal (demo): photo and farmer-list uploads will fail on the next sync. Records that carry them stay on the phone.",
+      "err": {
+        "photosFailed": "The photos didn't upload, so the record wasn't saved yet.",
+        "farmersFailed": "The farmer list didn't upload, so the record wasn't saved yet."
       }
     },
     "me": {
@@ -2144,7 +2182,13 @@
       "markAll": "Mark all read",
       "noNotifications": "No notifications."
     },
-    "deviceSignedOut": "This phone was signed out by the office. Sign in again."
+    "deviceSignedOut": "This phone was signed out by the office. Sign in again.",
+    "dup": {
+      "waiting": "Already waiting to sync",
+      "saved": "Already saved",
+      "visit": "This visit to {{code}} was already recorded, so it wasn't saved twice.",
+      "round": "{{round}} for {{name}} was already recorded, so it wasn't saved twice."
+    }
   },
   "help": {
     "shortcutsTitle": "Keyboard shortcuts",
@@ -2370,7 +2414,9 @@
       "declineCollection": "{{name}} declines the collection",
       "officeEdit": "Office edits “{{label}}” on the web",
       "supportConfirm": "Agent confirms recipients for {{number}}",
-      "supportFulfil": "Agent records fulfilment for {{number}}"
+      "supportFulfil": "Agent records fulfilment for {{number}}",
+      "weakSignal": "Simulate a weak signal on the next sync",
+      "goodSignal": "Restore a good signal"
     },
     "listMode": "Screen states",
     "listModeHint": "Show lists as normal, slow (skeletons first) or failing (error with Try again).",
@@ -7894,7 +7940,11 @@
       "purchases": "Purchases and lots",
       "files": "Files",
       "summary": "Summary",
-      "species": "Species and CO₂"
+      "species": "Species and CO₂",
+      "history": "History",
+      "records": "Management records",
+      "ccr": "CCR",
+      "seedlings": "Seedlings"
     },
     "batchHistory": "{{number}}: germination and survival by round",
     "doneOn": "Done {{date}} · {{name}}",
@@ -7928,7 +7978,8 @@
       "assigned": {
         "agent": "{{n}} seedlings handed to the agent",
         "farmer": "{{n}} seedlings given to the farmer",
-        "company": "{{n}} seedlings offered; waiting for consent"
+        "company": "{{n}} seedlings offered; waiting for consent",
+        "buyer": "{{n}} seedlings assigned to the buyer"
       },
       "exported_one": "{{count}} tree exported",
       "exported_other": "{{count}} trees exported",
@@ -7949,14 +8000,26 @@
       "checkRisk_one": "{{count}} plot checked: {{risk}} at risk",
       "checkRisk_other": "{{count}} plots checked: {{risk}} at risk",
       "checkClear_one": "{{count}} plot checked: clear",
-      "checkClear_other": "{{count}} plots checked: all clear"
+      "checkClear_other": "{{count}} plots checked: all clear",
+      "activity": "{{type}} recorded for {{name}}",
+      "activityEdited": "{{type}} updated for {{name}}",
+      "mv": {
+        "adjust": "Quantity changed to {{n}}",
+        "RETURNED": "{{n}} seedlings returned",
+        "DAMAGED": "{{n}} seedlings written off",
+        "RECALLED": "{{n}} seedlings recalled",
+        "UNASSIGNED": "{{n}} seedlings unassigned",
+        "move": "{{n}} seedlings moved"
+      }
     },
     "receiveLot": "Receive seedlings",
     "sTab": {
       "stock": "Stock",
       "sourcing": "Sourcing",
       "allocations": "Allocations",
-      "transfers": "Transfers"
+      "transfers": "Transfers",
+      "disbursement": "Disbursement",
+      "reports": "Reports"
     },
     "stock": {
       "sourced": "Sourced",
@@ -7965,7 +8028,11 @@
       "allocated": "With farmers",
       "planted": "Planted",
       "alive": "Alive",
-      "unassigned": "Unassigned"
+      "unassigned": "Unassigned",
+      "withBuyers": "With buyers",
+      "dead": "Dead",
+      "returned": "Returned",
+      "damaged": "Damaged"
     },
     "stockHint": "Sourced counts lots received; in nursery is alive in batches not yet handed out; unassigned is sourced but not yet with an agent, a farmer or another company.",
     "source": "Source",
@@ -7987,7 +8054,8 @@
     "allocKind": {
       "TO_AGENT": "To agent",
       "TO_FARMER": "To farmer",
-      "TO_COMPANY": "To company"
+      "TO_COMPANY": "To company",
+      "TO_BUYER": "To buyer"
     },
     "recordedOn": "Recorded on",
     "searchAllocations": "Search farmer or code",
@@ -8014,7 +8082,8 @@
     "assignKind": {
       "agent": "Agent",
       "farmer": "Farmer",
-      "company": "Company"
+      "company": "Company",
+      "buyer": "Buyer"
     },
     "farmer": "Farmer",
     "roomLeft": "Can still receive {{n}} (max {{max}} per farmer)",
@@ -8039,7 +8108,35 @@
       "roundDone": "This round is already done.",
       "notAlive": "This tree is no longer alive.",
       "causeRequired": "Give the cause of death.",
-      "moreThanAlive": "More than the seedlings alive in this batch."
+      "moreThanAlive": "More than the seedlings alive in this batch.",
+      "futureDate": "The date can't be in the future.",
+      "nameRequired": "Enter the name.",
+      "phone": "Enter a valid phone number.",
+      "reasonRequired": "Give a reason.",
+      "dateRequired": "Enter the date.",
+      "topicRequired": "Enter the training topic.",
+      "attendeesRequired": "Enter how many people attended.",
+      "pestRequired": "Enter the pest or disease and the treatment.",
+      "areaRequired": "Enter the area cleaned.",
+      "graftingRequired": "Choose the material, whether it was received or used, and the quantity.",
+      "notesRequired": "Describe what was done.",
+      "evidenceRequired": "Add at least one piece of evidence.",
+      "attendanceRequired": "Add the attendance sheet.",
+      "moreThanInStock": "That's more than the nursery has in stock.",
+      "notAdjustable": "This assignment can't be changed here.",
+      "sameQuantity": "Enter a different quantity.",
+      "belowDistributed": "Already given to farmers: it can't go below that.",
+      "moreThanHeld": "Only {{held}} are still held.",
+      "sameAgent": "Choose a different agent.",
+      "buyerRequired": "Enter the buyer's name.",
+      "proofRequired": "Attach the proof of payment.",
+      "amount": "Enter the amount paid.",
+      "notBuyer": "This is not a buyer assignment.",
+      "notFound": "Record not found.",
+      "rangeRequired": "Choose a start and end date.",
+      "rangeOrder": "The end date is before the start date.",
+      "rangeTooLong": "Choose {{days}} days or fewer.",
+      "notFlagged": "Only records flagged as possible test data can be removed here."
     },
     "nurseryBatch": "Nursery batch",
     "pickBatch": "Pick a batch",
@@ -8057,7 +8154,8 @@
     "tTab": {
       "dashboard": "Dashboard",
       "list": "Trees",
-      "map": "Map"
+      "map": "Map",
+      "review": "Test data review"
     },
     "allSpecies": "All species",
     "allRounds": "All rounds",
@@ -8106,7 +8204,8 @@
     "tView": {
       "all": "All",
       "due": "Visit due",
-      "issues": "With issues"
+      "issues": "With issues",
+      "dead": "Dead or not found"
     },
     "exportTrees": "Export trees",
     "exportHint": "Choose the planting dates. One export covers at most {{days}} days.",
@@ -8336,7 +8435,361 @@
     "checkResult_one": "{{count}} checked · {{risk}} Risk · {{clear}} Clear",
     "checkResult_other": "{{count}} checked · {{risk}} Risk · {{clear}} Clear",
     "noTreesHere": "No trees recorded yet.",
-    "seeAllTrees": "See all {{count}} trees"
+    "seeAllTrees": "See all {{count}} trees",
+    "mPeriod": {
+      "PLANTING": "Planting",
+      "PRIMARY": "Primary monitoring",
+      "SECONDARY": "Secondary monitoring {{n}}"
+    },
+    "mPeriodShort": {
+      "PLANTING": "Planting",
+      "PRIMARY": "Primary",
+      "SECONDARY": "Secondary {{n}}"
+    },
+    "periodKind": {
+      "PLANTING": "Planting",
+      "PRIMARY": "Primary",
+      "SECONDARY": "Secondary"
+    },
+    "range": {
+      "all": "All dates",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "ytd": "This year",
+      "12m": "Last 12 months",
+      "custom": "Custom range",
+      "from": "From",
+      "to": "To"
+    },
+    "retry": "Try again",
+    "calcFailed": "These figures could not be calculated, so none are shown rather than wrong ones. Try again, or change the filters.",
+    "dateRange": "Date range",
+    "allAgents": "All agents",
+    "allPeriods": "All monitoring periods",
+    "allYears": "All years",
+    "year": "Year",
+    "monitoringPeriod": "Monitoring period",
+    "monitoredIn": "Monitored in",
+    "notMonitoredYet": "Not monitored yet",
+    "lastPeriod": "Last period",
+    "duePeriod": "{{period}} due",
+    "showing": "Showing: {{what}}",
+    "noFilterRecords": "No monitoring records match these filters",
+    "noPeriodRecords": "No monitoring records for {{period}} with these filters",
+    "awaitingPeriod_one": "{{count}} tree has reached this period and is waiting for its visit.",
+    "awaitingPeriod_other": "{{count}} trees have reached this period and are waiting for their visit.",
+    "tryWider": "Try a wider date range or clear a filter.",
+    "treesMonitored": "Trees monitored",
+    "treesInScope": "Trees",
+    "visitsN": "{{n}} monitoring visits",
+    "farmersN": "{{n}} farmers",
+    "periodsTitle": "Monitoring periods",
+    "periodsHint": "Each figure comes from the visits recorded in that period, on the dates shown. Dead trees are counted, not hidden.",
+    "window": "Window after planting",
+    "windowDays": "Day {{from}} to {{to}}",
+    "windowFrom": "From day {{from}}",
+    "visits": "Visits",
+    "visitDates": "Visit dates",
+    "awaiting": "Awaiting visit",
+    "noVisitsPeriod": "No visits recorded yet",
+    "aliveByPeriod": "Alive, dead and not found by period",
+    "exportMonitoring": "Export monitoring",
+    "exportMonitoredTrees": "Export monitored trees",
+    "exportMonitoredHint": "One row per monitoring visit in the date range, with the period, agent and result. It follows the list's filters. Up to {{days}} days at a time.",
+    "visitedFrom": "Visits from",
+    "visitedTo": "Visits to",
+    "exportVisits_one": "{{count}} visit on {{trees}} trees will be exported.",
+    "exportVisits_other": "{{count}} visits on {{trees}} trees will be exported.",
+    "exportNone": "No records in this range. Nothing to export.",
+    "exportFailed": "The export failed. Nothing was downloaded; try again.",
+    "visitDate": "Visit date",
+    "monitoredBy": "Monitored by",
+    "photos": "Photos",
+    "latest": "Latest",
+    "latestCol": "Latest activity",
+    "latestActivity": "Latest: {{what}}, {{date}}",
+    "noHistory": "Nothing recorded yet.",
+    "eventType": "Event type",
+    "allEvents": "All events",
+    "evKind": {
+      "REGISTERED": "Registered",
+      "BATCH": "Batch sown",
+      "ROUND": "Monitoring",
+      "ACTIVITY": "Management",
+      "CCR": "CCR",
+      "AGREEMENT": "Agreement",
+      "SOURCED": "Seedlings out",
+      "RETURNED": "Seedlings back"
+    },
+    "ev": {
+      "REGISTERED": "Nursery registered",
+      "BATCH": "Batch {{number}} sown: {{quantity}} {{species}}",
+      "ROUND": "{{round}} monitoring recorded",
+      "ACTIVITY": "{{type}} recorded",
+      "CCR_ADDED": "CCR details captured",
+      "CCR_UPDATED": "CCR details updated",
+      "AGREEMENT": "Agreement uploaded",
+      "SOURCED": "Lot {{number}}: {{quantity}} seedlings left the nursery",
+      "RETURNED": "{{quantity}} seedlings returned to the nursery"
+    },
+    "nurseriesActive": "{{count}} of {{total}} nurseries had activity in this period",
+    "nurseriesAll": "{{count}} nurseries",
+    "noNurseryActivity": "No nursery had any activity in this period",
+    "ccr": {
+      "col": "CCR",
+      "missing": "Missing",
+      "hint": "The nursery's CCR contact. Agents capture it on the phone; you can add or correct it here. Every change keeps the previous details.",
+      "add": "Add CCR details",
+      "edit": "Edit CCR details",
+      "none": "No CCR details yet.",
+      "name": "Full name",
+      "phone": "Phone",
+      "gender": "Gender",
+      "idNumber": "ID number",
+      "role": "Role",
+      "since": "In the role since",
+      "notes": "Notes",
+      "updated": "Last updated",
+      "history": "Change history",
+      "changedFrom": "Changed from {{name}} ({{phone}})",
+      "firstCaptured": "First captured",
+      "keepsHistory": "The current details are kept in the change history.",
+      "addedToast": "CCR details added to {{name}}",
+      "updatedToast": "CCR details updated for {{name}}"
+    },
+    "act": {
+      "TRAINING": "Training",
+      "PEST_CONTROL": "Pest and disease control",
+      "CLEANING": "Cleaning",
+      "GRAFTING": "Grafting materials",
+      "OTHER": "Other"
+    },
+    "actSum": {
+      "TRAINING": "{{topic}} · {{women}} women, {{men}} men",
+      "PEST_CONTROL": "{{pest}}: {{treatment}}",
+      "GRAFTING_RECEIVED": "{{quantity}} {{material}} received",
+      "GRAFTING_USED": "{{quantity}} {{material}} used",
+      "GRAFTING_RECEIVED_FROM": "{{quantity}} {{material}} received from {{source}}"
+    },
+    "graftMaterial": {
+      "SCION": "scions",
+      "ROOTSTOCK": "rootstock"
+    },
+    "graft": {
+      "RECEIVED": "Received",
+      "USED": "Used"
+    },
+    "actType": "Activity",
+    "actDate": "Date",
+    "allActivities": "All activities",
+    "recordActivity": "Record activity",
+    "editActivity": "Edit activity",
+    "editedN_one": "Edited once",
+    "editedN_other": "Edited {{count}} times",
+    "ledBy": "Led by {{name}}",
+    "ledByLabel": "Carried out by",
+    "noEvidence": "No evidence",
+    "recordedBy": "Recorded by {{name}} · {{date}} · {{device}}",
+    "noActivities": "No management records yet.",
+    "topic": "Topic",
+    "women": "Women attending",
+    "men": "Men attending",
+    "trainer": "Trainer",
+    "pest": "Pest or disease",
+    "treatment": "Treatment applied",
+    "batchesTreated": "Batches treated",
+    "areaPlaceholder": "e.g. beds, paths, water point",
+    "materialKind": "Material",
+    "movementKind": "Received or used",
+    "quantity": "Quantity",
+    "materialSource": "Where it came from",
+    "whatWasDone": "What was done",
+    "evidenceRequired": "Evidence (required)",
+    "evidenceOptional": "Evidence (optional)",
+    "evidence": {
+      "PHOTO": "Photo",
+      "ATTENDANCE": "Attendance sheet",
+      "DOCUMENT": "Document"
+    },
+    "evidenceKind": "Evidence type",
+    "evidenceFile": "File",
+    "addEvidence": "Add",
+    "editKeepsHistory": "The record before your change is kept, with your name and the date.",
+    "noLotsFromNursery": "No seedlings have left this nursery yet.",
+    "received": "Received",
+    "inStockShort": "In stock",
+    "returned": "Returned",
+    "damaged": "Damaged",
+    "sourceUnavailable": "Source unavailable",
+    "rules": {
+      "title": "How seedling movements change stock (interim rules, pending confirmation)",
+      "RETURNED": "Returned: seedlings go back to the nursery they came from and its stock goes up. From an outside supplier, they go back to the lot.",
+      "RECALLED": "Recalled: the company takes seedlings back into the lot's unassigned stock. A reason is required.",
+      "DAMAGED": "Damaged: seedlings are written off and are never available again. A reason is required.",
+      "UNASSIGNED": "Unassigned: everything the agent or buyer still holds goes back to the lot.",
+      "ADJUSTED": "Quantity changed: more takes free seedlings from the same lot; less returns them. It can't go below what was already given to farmers.",
+      "MOVED": "Moved: seedlings an agent holds go to another agent. Both assignments keep the history."
+    },
+    "trace": {
+      "label": "Trace a seedling",
+      "placeholder": "Seedling code",
+      "go": "Trace",
+      "notFound": "No seedling with the code {{code}}.",
+      "origin": "Origin",
+      "status": {
+        "PLANTED": "Planted",
+        "DAMAGED": "Written off",
+        "RETURNED": "Returned to nursery",
+        "ASSIGNED": "Assigned",
+        "IN_STOCK": "In stock"
+      },
+      "step": {
+        "RECEIVED": "Received into stock",
+        "TO_AGENT": "Assigned to agent",
+        "TO_FARMER": "Given to farmer",
+        "TO_BUYER": "Assigned to buyer",
+        "TO_COMPANY": "Offered to another company",
+        "ASSIGNED": "Assigned",
+        "ADJUSTED": "Quantity changed",
+        "RETURNED": "Returned",
+        "RECALLED": "Recalled",
+        "DAMAGED": "Written off as damaged",
+        "UNASSIGNED": "Unassigned",
+        "MOVED": "Moved to another agent",
+        "VISIT": "Monitoring visit: {{state}}"
+      }
+    },
+    "mv": {
+      "ASSIGNED": "Assigned",
+      "ADJUSTED": "Quantity changed",
+      "RETURNED": "Returned",
+      "RECALLED": "Recalled",
+      "DAMAGED": "Damaged",
+      "UNASSIGNED": "Unassigned",
+      "MOVED": "Moved"
+    },
+    "noAssignments": "No seedlings are assigned to agents or buyers.",
+    "changesN_one": "{{count}} change",
+    "changesN_other": "{{count}} changes",
+    "wasN": "(was {{n}})",
+    "disb": {
+      "search": "Search agent or buyer",
+      "picked": "Picked up",
+      "given": "Given to farmers",
+      "held": "Still held",
+      "heldN": "{{n}} still held",
+      "changes": "Changes",
+      "current": "Current quantity",
+      "quantityHistory": "Quantity history",
+      "firstAssigned": "Assigned {{n}}",
+      "changed": "Changed from {{from}} to {{to}}",
+      "movements": "Returns, damages and moves",
+      "toAgent": "Move to agent",
+      "newQuantity": "New quantity (now {{from}})",
+      "reason": "Reason",
+      "reasonRequired": "Reason (required)",
+      "reasonOptional": "Reason (optional)"
+    },
+    "act2": {
+      "adjust": "Change quantity",
+      "RETURNED": "Record return",
+      "DAMAGED": "Record damage",
+      "RECALLED": "Recall",
+      "UNASSIGNED": "Unassign",
+      "move": "Move to agent"
+    },
+    "act2Hint": {
+      "adjust": "The previous and new quantity are kept in the history.",
+      "RETURNED": "{{held}} still held. Returned seedlings go back to the nursery they came from.",
+      "DAMAGED": "{{held}} still held. Damaged seedlings are written off.",
+      "RECALLED": "{{held}} still held. Recalled seedlings go back into the lot.",
+      "UNASSIGNED": "All {{held}} seedlings still held go back into the lot.",
+      "move": "{{held}} still held. A new assignment is created for the other agent."
+    },
+    "buyer": {
+      "name": "Buyer name",
+      "kind": "Buyer type",
+      "kinds": {
+        "INDIVIDUAL": "Individual",
+        "ORGANISATION": "Organisation"
+      },
+      "phone": "Phone",
+      "location": "Location",
+      "contact": "Contact person",
+      "paymentRequired": "Payment and proof (required)",
+      "paymentOptional": "Payment and proof (optional)",
+      "amount": "Amount",
+      "amountIn": "Amount ({{currency}})",
+      "method": "Payment method",
+      "reference": "Reference",
+      "paidAt": "Paid on",
+      "proof": "Proof of payment",
+      "proofFile": "Receipt or transfer slip",
+      "proofAttached": "Proof attached",
+      "proofMissing": "No proof yet",
+      "proofLater": "You can attach the proof of payment later from the Disbursement tab.",
+      "attachProof": "Attach proof of payment",
+      "replaceProof": "Replace proof",
+      "proofSaved": "Proof of payment saved"
+    },
+    "pay": {
+      "MOBILE_MONEY": "Mobile money",
+      "CASH": "Cash",
+      "BANK": "Bank transfer",
+      "OTHER": "Other"
+    },
+    "exp": {
+      "title": "Monitoring exports",
+      "hint": "For internal and commission reporting. Up to {{days}} days at a time.",
+      "seedlings": "Monitored seedlings (nursery rounds)",
+      "commission": "Monitoring work by agent (commission)",
+      "rows_one": "{{n}} row",
+      "rows_other": "{{n}} rows",
+      "treeVisits": "Tree visits",
+      "nurseryRounds": "Nursery rounds"
+    },
+    "review": {
+      "badge": "Possible test data",
+      "badgeHint": "Flagged as possible test data. Hidden from the map until someone checks it.",
+      "title": "Test and dummy records",
+      "hint": "Records that look like tests (test codes, no farmer, far from the community) are flagged here and hidden from the production map. Check each one: mark it genuine, or remove it with a reason. Removed records are kept and can be restored.",
+      "scan": "Scan for test data",
+      "scanned_one": "{{count}} record flagged for review",
+      "scanned_other": "{{count}} records flagged for review",
+      "flaggedN_one": "{{count}} record to check",
+      "flaggedN_other": "{{count}} records to check",
+      "genuine": "Mark genuine",
+      "markedGenuine_one": "{{count}} record marked genuine",
+      "markedGenuine_other": "{{count}} records marked genuine",
+      "remove": "Remove",
+      "none": "Nothing flagged. The production records look clean.",
+      "reason": {
+        "code": "Test code",
+        "noFarmer": "No farmer",
+        "farmerName": "Test farmer name",
+        "testAccount": "Test account",
+        "farFromCommunity": "Far from community"
+      },
+      "removedTitle": "Removed records ({{count}})",
+      "removedHint": "Kept out of every list, map and figure. Restore one if it was removed by mistake.",
+      "removedBy": "Removed by {{name}} on {{date}}: {{reason}}",
+      "restore": "Restore",
+      "restored": "{{code}} restored",
+      "removed_one": "{{count}} test record removed",
+      "removed_other": "{{count}} test records removed",
+      "confirmTitle_one": "Remove {{count}} test record?",
+      "confirmTitle_other": "Remove {{count}} test records?",
+      "confirmHint": "Only records confirmed as test data should be removed. They leave the map, lists and figures, and can be restored.",
+      "reasonLabel": "Why are you removing them?",
+      "reasonPlaceholder": "e.g. confirmed with the field team as a training test",
+      "removeConfirm": "Remove records",
+      "showOnMap": "Show {{count}} records under review",
+      "drawerNote": "This record is flagged as possible test data ({{reasons}}). It is hidden from the map until it is checked."
+    },
+    "inStockOf": "In stock: {{material}}",
+    "areaCleaned": "Area cleaned",
+    "notReached": "No tree has reached {{period}} yet",
+    "notReachedHint": "This period starts {{from}} days after planting. Its figures will appear once trees reach it and are visited."
   },
   "ws": {
     "status": {

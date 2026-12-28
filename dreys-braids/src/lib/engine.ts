@@ -1,0 +1,116 @@
+import type { Availability, Booking, Option, Selection, Settings, Style, Window } from './types';
+
+// ---- Dates: plain YYYY-MM-DD strings, so nothing shifts when the client is in another time zone ----
+
+const DAY = 86_400_000;
+const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
+
+export const addDays = (date: string, n: number) => new Date(toUtc(date) + n * DAY).toISOString().slice(0, 10);
+export const weekday = (date: string) => new Date(toUtc(date)).getUTCDay();
+export const daysBetween = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / DAY);
+export const startOfWeek = (date: string) => addDays(date, -weekday(date));
+
+export type Now = { date: string; minutes: number };
+
+/** The current date and time on the studio's wall clock. */
+export function nowIn(timeZone: string, at = new Date()): Now {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(at).map((p) => [p.type, p.value]),
+  );
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+// ---- Price and time ----
+
+const pick = (list: Option[], id: string) => list.find((o) => o.id === id) ?? list[0];
+const lowest = (list: Option[], key: 'price' | 'minutes') => (list.length ? Math.min(...list.map((o) => o[key])) : 0);
+
+export const fromPrice = (s: Style) => s.basePrice + lowest(s.sizes, 'price') + lowest(s.lengths, 'price');
+export const fromMinutes = (s: Style) => s.baseMinutes + lowest(s.sizes, 'minutes') + lowest(s.lengths, 'minutes');
+
+export function quote(style: Style, sel: Selection, addOns: Option[]) {
+  const size = pick(style.sizes, sel.sizeId);
+  const length = pick(style.lengths, sel.lengthId);
+  const extras = addOns.filter((a) => style.addOnIds.includes(a.id) && sel.addOnIds.includes(a.id));
+  const parts = [size, length, ...extras].filter((o): o is Option => Boolean(o));
+  return {
+    size, length, extras,
+    price: parts.reduce((n, o) => n + o.price, style.basePrice),
+    minutes: parts.reduce((n, o) => n + o.minutes, style.baseMinutes),
+  };
+}
+
+export function depositFor(price: number, s: Pick<Settings, 'depositType' | 'depositValue'>) {
+  if (s.depositType === 'none') return 0;
+  if (s.depositType === 'fixed') return Math.min(price, s.depositValue);
+  return Math.round((price * s.depositValue) / 100);
+}
+
+// ---- Availability ----
+
+/** Bookings that hold a place in the calendar. A pending request holds its slot until it is declined. */
+export const holdsSlot = (b: Booking) => b.status === 'pending' || b.status === 'confirmed';
+
+export function windowsFor(date: string, a: Availability): Window[] {
+  return a.overrides.find((o) => o.date === date)?.windows ?? a.weekly[weekday(date)] ?? [];
+}
+
+type SlotQuery = { date: string; minutes: number; availability: Availability; bookings: Booking[]; now: Now; ignoreId?: string };
+
+export type DayState = { slots: number[]; reason: 'open' | 'closed' | 'full' | 'too_long' | 'outside' };
+
+/** Every start time that leaves room for the whole appointment. */
+export function dayState({ date, minutes, availability: a, bookings, now, ignoreId }: SlotQuery): DayState {
+  const ahead = daysBetween(now.date, date);
+  if (ahead < 0 || ahead > a.maxDaysAhead) return { slots: [], reason: 'outside' };
+
+  const windows = windowsFor(date, a);
+  if (!windows.length) return { slots: [], reason: 'closed' };
+  if (!windows.some((w) => w.end - w.start >= minutes)) return { slots: [], reason: 'too_long' };
+
+  const taken = bookings.filter((b) => b.date === date && b.id !== ignoreId && holdsSlot(b));
+  if (taken.length >= a.maxPerDay) return { slots: [], reason: 'full' };
+
+  const earliest = now.minutes + a.minNoticeHours * 60 - ahead * 1440;
+  const free: number[] = [];
+  let onlyNotice = true;
+  for (const w of windows) {
+    for (let t = w.start; t + minutes <= w.end; t += a.step) {
+      const clash = taken.some((b) => t < b.start + b.minutes + a.buffer && t + minutes + a.buffer > b.start);
+      if (clash) onlyNotice = false;
+      else if (t >= earliest) free.push(t);
+    }
+  }
+  if (free.length) return { slots: free.sort((x, y) => x - y), reason: 'open' };
+  return { slots: [], reason: onlyNotice ? 'outside' : 'full' };
+}
+
+export function nextOpenings(q: Omit<SlotQuery, 'date'>, count: number): { date: string; start: number }[] {
+  const found: { date: string; start: number }[] = [];
+  for (let i = 0; i <= q.availability.maxDaysAhead && found.length < count; i++) {
+    const date = addDays(q.now.date, i);
+    const [start] = dayState({ ...q, date }).slots;
+    if (start !== undefined) found.push({ date, start });
+  }
+  return found;
+}
+
+/** The longest single stretch in a normal week; a style longer than this can never be booked. */
+export const longestWindow = (a: Availability) => Math.max(0, ...a.weekly.flat().map((w) => w.end - w.start));
+
+/** Free cancellation or rescheduling is still possible. */
+export function canChange(b: Booking, now: Now, noticeHours: number) {
+  return holdsSlot(b) && daysBetween(now.date, b.date) * 1440 + b.start - now.minutes >= noticeHours * 60;
+}
+
+export const slugify = (s: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+export function uniqueSlug(name: string, taken: string[]) {
+  const base = slugify(name) || 'style';
+  let slug = base;
+  for (let i = 2; taken.includes(slug); i++) slug = `${base}-${i}`;
+  return slug;
+}

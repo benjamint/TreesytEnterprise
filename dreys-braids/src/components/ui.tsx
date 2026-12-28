@@ -1,5 +1,5 @@
 'use client';
-import { X } from 'lucide-react';
+import { LoaderCircle, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type MouseEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { useI18n } from '@/lib/use-i18n';
@@ -20,15 +20,16 @@ export const buttonClass = ({ variant = 'primary', size = 'md' }: Look = {}, ext
 
 type Press = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick?: (e: MouseEvent<HTMLButtonElement>) => unknown };
 /** Can't be pressed again while the work its `onClick` started is still running. */
-export function Button({ variant, size, className, type = 'button', onClick, disabled, ...p }: Press & Look) {
-  const [busy, setBusy] = useState(false);
+export function Button({ variant, size, className, type = 'button', onClick, disabled, busy: working, children, ...p }: Press & Look & { busy?: boolean }) {
+  const [pressed, setBusy] = useState(false);
+  const busy = pressed || working;
   const press = async (e: MouseEvent<HTMLButtonElement>) => {
     const work = onClick?.(e);
     if (!(work instanceof Promise)) return;
     setBusy(true);
     try { await work; } finally { setBusy(false); }
   };
-  return <button type={type} className={buttonClass({ variant, size }, className)} disabled={disabled || busy} aria-busy={busy || undefined} onClick={press} {...p} />;
+  return <button type={type} className={buttonClass({ variant, size }, className)} disabled={disabled || busy} aria-busy={busy || undefined} onClick={press} {...p}>{busy && <LoaderCircle size={17} aria-hidden className="animate-spin" />}{children}</button>;
 }
 export function ButtonLink({ variant, size, className, href, children }: Look & { className?: string; href: string; children: ReactNode }) {
   return <Link href={href} className={buttonClass({ variant, size }, className)}>{children}</Link>;
@@ -54,7 +55,10 @@ export function TextField({ label, hint, error, className, ...p }: Common & Inpu
   return <Field label={label} hint={hint} error={error}>{(a) => <input {...a} {...p} className={cx(FIELD, 'h-11', className)} />}</Field>;
 }
 export function NumberField({ label, hint, value, onValue, min = 0, ...p }: Common & { value: number; onValue: (n: number) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'>) {
-  return <TextField label={label} hint={hint} type="number" inputMode="decimal" min={min} value={value || value === 0 ? String(value) : ''} onChange={(e) => onValue(Math.max(Number(min), Number(e.target.value) || 0))} {...p} />;
+  // Holds what is being typed, so the box can be empty for a moment instead of jumping to the lowest number.
+  const [typed, setTyped] = useState<string | null>(null);
+  return <TextField label={label} hint={hint} type="number" inputMode="decimal" min={min} value={typed ?? String(value)} onFocus={(e) => e.target.select()} onBlur={() => setTyped(null)}
+    onChange={(e) => { setTyped(e.target.value); onValue(Math.max(Number(min), Number(e.target.value) || 0)); }} {...p} />;
 }
 export function TextArea({ label, hint, error, ...p }: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <Field label={label} hint={hint} error={error}>{(a) => <textarea rows={4} {...a} {...p} className={cx(FIELD, 'py-2.5')} />}</Field>;

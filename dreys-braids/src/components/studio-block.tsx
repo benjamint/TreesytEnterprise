@@ -6,6 +6,7 @@ import { day, longDay, time } from '@/lib/format';
 import { useNow } from '@/lib/store';
 import { attempt, useStudio } from '@/lib/studio-store';
 import type { Availability, Window } from '@/lib/types';
+import { done } from './studio-kit';
 import { Button, Dialog, Select, TextField, Toggle } from './ui';
 
 /** What the dialog starts with: a date, and an hour when a time in the calendar was pressed. */
@@ -18,9 +19,9 @@ const clock = (t: number) => (t === 1440 ? 'Midnight' : time(t));
 /** Saves, and offers to put the old hours back. */
 function useSaveHours() {
   const { availability, saveAvailability } = useStudio();
-  return async (next: Availability, message: string) => {
+  return async (next: Availability, message: string, description: string) => {
     if (!await attempt(() => saveAvailability(next))) return false;
-    toast.success(message, { action: { label: 'Undo', onClick: () => void attempt(() => saveAvailability(availability)) } });
+    done(message, { description, undo: async () => { if (await attempt(() => saveAvailability(availability))) toast.success('Undone'); } });
     return true;
   };
 }
@@ -45,12 +46,13 @@ export function BlockDialog({ at, onClose }: { at: BlockStart; onClose: () => vo
   const submit = async () => {
     const next = block(availability, { from, to, hours: allDay ? null : { start, end }, note: note.trim() });
     if (JSON.stringify(next) === JSON.stringify(availability)) { toast.error(allDay ? 'That is already blocked.' : 'You are already closed then.'); return; }
-    if (await save(next, many ? `Blocked ${day(from)} to ${day(to)}` : allDay ? `${day(from)} is blocked` : `Blocked ${clock(start)} to ${clock(end)}, ${day(from)}`)) onClose();
+    if (await save(next, many ? `Blocked ${day(from)} to ${day(to)}` : allDay ? `${day(from)} is blocked` : `Blocked ${clock(start)} to ${clock(end)}, ${day(from)}`, clash.length ? 'Nobody new can book then. Bookings you already have are kept.' : 'Nobody can book then.')) onClose();
   };
 
   return (
     <Dialog open onClose={onClose} title="Block time">
       <div className="space-y-5">
+        <p className="-mt-2 text-soft">Clients can&apos;t book the time you block. Use it for days off, or for a booking you took by phone.</p>
         <div className="grid grid-cols-2 gap-3">
           <TextField label="First day" type="date" min={now.date} max={last} value={from} onChange={(e) => { setFrom(e.target.value); if (!many || e.target.value > to) setTo(e.target.value); }} />
           <TextField label="Last day" type="date" min={from || now.date} max={last} value={to} onChange={(e) => setTo(e.target.value)} />
@@ -66,7 +68,7 @@ export function BlockDialog({ at, onClose }: { at: BlockStart; onClose: () => vo
             {many && <p className="mt-1.5 text-sm text-soft">The same hours on each of these days.</p>}
           </div>
         )}
-        <TextField label="Private note" placeholder="Holiday, school run" hint="Clients never see this." maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
+        <TextField label="Private note" placeholder="Holiday, or the client's name" hint="Clients never see this." maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
         {clash.length > 0 && <p className="rounded-2xl bg-honey-pale p-4">You already have {clash.length === 1 ? `a booking then: ${clash[0].client.name}, ${day(clash[0].date)} at ${time(clash[0].start)}` : `${clash.length} bookings then`}. Blocking won&apos;t cancel {clash.length === 1 ? 'it' : 'them'}.</p>}
         <Button className="w-full" disabled={!!problem || !!badHours} onClick={submit}>Block</Button>
       </div>
@@ -83,7 +85,7 @@ export function UnblockDialog({ blocked: { date, hours }, onClose }: { blocked: 
       <p className="font-semibold">{longDay(date)}{hours && `, ${clock(hours.start)} – ${clock(hours.end)}`}</p>
       {note && <p className="mt-1 text-soft">{note}</p>}
       <p className="mt-3 text-soft">Nobody can book this. {hours ? 'Opening it again lets clients book these hours.' : 'Opening it again brings back your weekly hours.'}</p>
-      <div className="mt-6 flex gap-2"><Button onClick={async () => { if (await save(unblock(availability, date, hours), 'Open for booking again')) onClose(); }}>Open again</Button><Button variant="ghost" onClick={onClose}>Keep blocked</Button></div>
+      <div className="mt-6 flex gap-2"><Button onClick={async () => { if (await save(unblock(availability, date, hours), 'Open for booking again', `Clients can book ${day(date)} during your open hours.`)) onClose(); }}>Open again</Button><Button variant="ghost" onClick={onClose}>Keep blocked</Button></div>
     </Dialog>
   );
 }

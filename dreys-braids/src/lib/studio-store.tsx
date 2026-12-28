@@ -17,6 +17,7 @@ export type StudioState = State & {
   saveAddOns: (a: Option[]) => Promise<void>;
   /** Creates or updates. New photos are uploaded first. */
   saveStyle: (s: Style) => Promise<void>;
+  slugOf: (id: string) => string | undefined;
   deleteStyle: (id: string) => Promise<void>;
   moveStyle: (id: string, by: -1 | 1) => Promise<void>;
   /** False when the time is no longer free. */
@@ -39,7 +40,7 @@ async function ok<T>(query: PromiseLike<{ data: T; error: { message: string } | 
 export async function attempt(work: () => Promise<unknown>): Promise<boolean> {
   try { await work(); return true; } catch (e) {
     console.error(e);
-    toast.error('That could not be saved. Check your connection and try again.');
+    toast.error('That didn’t save. Check your internet connection and try again.');
     return false;
   }
 }
@@ -122,6 +123,7 @@ const createStudio = () => createStore<StudioState>()((write, get) => {
     set((s) => ({ styles: old ? s.styles.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...s.styles] }));
     await removePhotos(uploaded(old?.photos ?? []).filter((n) => !uploaded(photos).includes(n)));
   },
+  slugOf: (id) => get().styles.find((s) => s.id === id)?.slug,
   deleteStyle: async (id) => {
     const old = get().styles.find((s) => s.id === id);
     await ok(db.from('styles').delete().eq('id', id).select('id').single());

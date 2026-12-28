@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { Providers } from '@/components/providers';
+import { SITE_URL } from '@/lib/meta';
 import { seedSettings } from '@/lib/seed';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')),
+  metadataBase: new URL(SITE_URL),
   title: { default: `${seedSettings.name}: styles, prices and booking`, template: `%s | ${seedSettings.name}` },
   description: 'Browse braiding styles, see the full price and time, and book your appointment online.',
   openGraph: { siteName: seedSettings.name, type: 'website' },

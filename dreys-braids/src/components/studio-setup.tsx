@@ -1,5 +1,5 @@
 'use client';
-import { Copy, Download, Plus, Share2, Trash2 } from 'lucide-react';
+import { Copy, Download, Plus, Search, Share2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -117,6 +117,7 @@ export function SharePage() {
   return (
     <div className="max-w-4xl">
       <PageTitle title="Share" intro="Send clients straight to your booking site. Copy the link, or use the ready-made message or QR code." />
+      <Link href="/studio/google" className="group mb-8 flex items-center gap-4 rounded-2xl bg-blush p-4"><Search size={22} className="shrink-0 text-wine" /><span><span className="block font-semibold group-hover:text-wine">Get found on Google</span><span className="block text-sm text-ink/80">See how your site looks in search and what still helps</span></span></Link>
       <div className="grid gap-10 md:grid-cols-[1fr_16rem]">
         <div className="space-y-6">
           <Select label="Where should the link go?" value={path} onChange={(e) => setPath(e.target.value)}>
@@ -155,7 +156,7 @@ export function SettingsPage() {
         <nav aria-label="On this page" className="flex flex-wrap gap-2">{[['studio', 'Your studio'], ['hungarian', 'In Hungarian'], ['deposits', 'Bookings and deposits'], ['policies', 'Policies'], ['login', 'Your login']].map(([id, l]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full bg-mist px-4 text-sm font-semibold hover:bg-blush">{l}</a>)}</nav></div>
       <section id="studio" className={AT}><h2 className={H}>Your studio</h2>
         <TextField label="Business name" {...text('name')} /><TextField label="Headline" hint="The big line on your home page." maxLength={70} {...text('tagline')} /><TextArea label="About" hint="A few sentences about you and your studio." rows={3} value={s.about} onChange={(e) => set({ about: e.target.value })} />
-        <div className="grid gap-5 sm:grid-cols-2"><TextField label="Phone" type="tel" hint="Shown at the bottom of your site." {...text('phone')} /><TextField label="Email" type="email" hint="Shown on your site. Replies to booking emails come here." {...text('email')} /><TextField label="Instagram" placeholder="@yourname" {...text('instagram')} /><TextField label="WhatsApp" type="tel" placeholder="+36 …" hint="With country code. Adds “send a photo” links to your site." {...text('whatsapp')} /><TextField label="Area" hint="Public, such as a neighborhood or city." {...text('area')} /></div>
+        <div className="grid gap-5 sm:grid-cols-2"><TextField label="Phone" type="tel" hint="Shown at the bottom of your site." {...text('phone')} /><TextField label="Email" type="email" hint="Shown on your site. Replies to booking emails come here." {...text('email')} /><TextField label="Instagram" placeholder="@yourname" {...text('instagram')} /><TextField label="WhatsApp" type="tel" placeholder="+36 …" hint="With country code. Adds “send a photo” links to your site." {...text('whatsapp')} /><TextField label="Area" hint="Public, such as your city or district. Helps people nearby find you on Google." {...text('area')} /></div>
         <TextField label="Full address" hint="Private. Clients get it only once their booking is confirmed." autoComplete="street-address" {...text('address')} />
         <div className="grid gap-5 sm:grid-cols-2"><Select label="Currency" hint="Changes the symbol only. Your prices keep their numbers." value={s.currency} onChange={(e) => set({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c} ({money(1000, c)})</option>)}</Select><Select label="Time zone" value={s.timeZone} onChange={(e) => set({ timeZone: e.target.value })}>{[...new Set([s.timeZone, ...zones])].map((z) => <option key={z} value={z}>{z.replaceAll('_', ' ')}</option>)}</Select></div>
       </section>

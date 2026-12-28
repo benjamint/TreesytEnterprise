@@ -11,6 +11,7 @@ import { attempt, useStudio } from '@/lib/studio-store';
 import type { Category, HairCode, Option, Pattern, Style } from '@/lib/types';
 import { StyleImage } from './braid-art';
 import { SaveBar, done, useDraft } from './studio-kit';
+import { StylePreview } from './studio-google';
 import { PageTitle } from './studio-shell';
 import { Button, ButtonLink, Dialog, Empty, IconButton, NumberField, Select, TextArea, TextField, Toggle, cx } from './ui';
 
@@ -204,7 +205,8 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
           <h2 className={H}>About the style</h2>
           <div className="grid gap-5 sm:grid-cols-2"><TextField label="Name" value={s.name} onChange={(e) => set({ name: e.target.value })} error={tried && errors.name ? errors.name : undefined} />
             <Select label="Category" value={s.categoryId} onChange={(e) => set({ categoryId: e.target.value })} error={tried && errors.category ? errors.category : undefined}>{!categories.some((c) => c.id === s.categoryId) && <option value={s.categoryId}>Choose one</option>}{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></div>
-          <TextField label="One-line summary" hint="Used in search and when a link is shared." maxLength={120} value={s.summary} onChange={(e) => set({ summary: e.target.value })} />
+          <TextField label="One-line summary" hint="One clear sentence. Shown on Google and when the link is shared." maxLength={120} value={s.summary} onChange={(e) => set({ summary: e.target.value })} />
+          <StylePreview style={s} lang="en" />
           <TextArea label="Description" hint="How it looks and how long it lasts." value={s.description} onChange={(e) => set({ description: e.target.value })} />
           <TextArea label="How to come prepared" hint="Shown before clients book, so they arrive ready." rows={3} value={s.prep} onChange={(e) => set({ prep: e.target.value })} />
           <Toggle label="Hair included" hint="Braiding hair is part of the price." checked={s.hairIncluded} onChange={(hairIncluded) => set({ hairIncluded })} />
@@ -223,6 +225,7 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
           <p className="-mt-3 text-soft">Anything left blank shows in English on the Hungarian site.</p>
           <TextField label="Name in Hungarian" lang="hu" value={s.hu?.name ?? ''} onChange={(e) => setHu({ name: e.target.value })} />
           <TextField label="Summary in Hungarian" lang="hu" maxLength={120} value={s.hu?.summary ?? ''} onChange={(e) => setHu({ summary: e.target.value })} />
+          <StylePreview style={s} lang="hu" />
           <TextArea label="Description in Hungarian" lang="hu" value={s.hu?.description ?? ''} onChange={(e) => setHu({ description: e.target.value })} />
           <TextArea label="Preparation in Hungarian" lang="hu" rows={3} value={s.hu?.prep ?? ''} onChange={(e) => setHu({ prep: e.target.value })} />
           {!s.hairIncluded && <TextField label="Hair to bring in Hungarian" lang="hu" placeholder="5–6 csomag póthaj" value={s.hu?.hairNote ?? ''} onChange={(e) => setHu({ hairNote: e.target.value })} />}

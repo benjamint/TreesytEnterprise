@@ -110,6 +110,8 @@ export type Settings = {
   depositNote: string;
   autoConfirm: boolean;
   cancelNoticeHours: number;
+  /** The owner's own wording for search results; blank means automatic. `google` is the Search Console code. */
+  seo?: { title?: string; text?: string; google?: string; hu?: { title?: string; text?: string } };
   policies: ({ title: string; body: string } & Hu<'title' | 'body'>)[];
 } & Hu<'tagline' | 'about' | 'depositNote'>;
 

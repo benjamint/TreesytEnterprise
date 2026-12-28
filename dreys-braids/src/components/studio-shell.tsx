@@ -1,5 +1,5 @@
 'use client';
-import { CalendarDays, Clock, ExternalLink, Home, Scissors, Settings, Share2 } from 'lucide-react';
+import { CalendarDays, Clock, ExternalLink, Home, Scissors, Search, Settings, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -10,8 +10,10 @@ import { Loading, cx } from './ui';
 
 const NAV = [
   ['/studio', 'Today', Home], ['/studio/bookings', 'Bookings', CalendarDays], ['/studio/styles', 'Styles', Scissors],
-  ['/studio/availability', 'Hours', Clock], ['/studio/share', 'Share', Share2], ['/studio/settings', 'Settings', Settings],
+  ['/studio/availability', 'Hours', Clock], ['/studio/share', 'Share', Share2], ['/studio/google', 'Google', Search], ['/studio/settings', 'Settings', Settings],
 ] as const;
+/** Seven don't fit on a phone, so there Google is opened from Share. */
+const PHONE_NAV = NAV.filter(([href]) => href !== '/studio/google');
 
 export function StudioShell({ children }: { children: React.ReactNode }) {
   return <StudioStore>{(access, done) => (access === 'in' ? <Shell>{children}</Shell> : <StudioLogin access={access} onDone={done} />)}</StudioStore>;
@@ -40,8 +42,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-6xl px-4 pt-6 md:px-8 md:pt-10">{ready ? children : <Opening />}</main>
       </div>
       <nav aria-label="Studio" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
-        {NAV.map(([href, label, Icon]) => {
-          const on = href === '/studio' ? path === href : path.startsWith(href);
+        {PHONE_NAV.map(([href, label, Icon]) => {
+          const on = href === '/studio' ? path === href : path.startsWith(href) || (label === 'Share' && path.startsWith('/studio/google'));
           return <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={cx('relative flex min-h-15 flex-col items-center justify-center gap-1 text-[11px] font-semibold', on ? 'text-wine' : 'text-soft')}><Icon size={20} />{label}{label === 'Bookings' && ready && pending > 0 && <span className="absolute left-1/2 top-2 ml-2 size-2.5 rounded-full bg-honey ring-2 ring-paper" />}</Link>;
         })}
       </nav>

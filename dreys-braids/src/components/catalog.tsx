@@ -35,12 +35,12 @@ type Sort = (typeof SORTS)[number];
 /** Ignores case and accents, so "gyongy" finds "gyöngy". */
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-export function Catalog() {
+export function Catalog() { return <CatalogView category={useSearchParams().get('category') ?? ''} />; }
+
+export function CatalogView({ category }: { category: string }) {
   const { t, lang, href } = useI18n();
   const { styles, categories, settings } = useStore();
   const router = useRouter();
-  const params = useSearchParams();
-  const category = params.get('category') ?? '';
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('featured');
   const [maxHours, setMaxHours] = useState(0);

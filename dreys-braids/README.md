@@ -19,6 +19,7 @@ On Vercel, set the project's root directory to `dreys-braids`.
 |---|---|
 | `src/lib/engine.ts` | Prices, durations and free start times. Pure functions, tested. |
 | `supabase/migrations` | Tables, access rules and the functions visitors may call. The database works out prices, deposits and free times itself, one booking at a time, so double booking is impossible. |
+| `src/lib/seo.ts` | Titles, descriptions and business details for search engines. The studio's Google page previews them with the same functions. `sitemap.xml` and `robots.txt` are made from the live styles. |
 | `src/lib/api.ts` | Everything a visitor can read or do. |
 | `src/lib/store.tsx` | What the screens read, refreshed once a minute. |
 | `src/lib/studio-store.tsx` | The owner's login, data and changes. |

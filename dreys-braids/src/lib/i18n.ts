@@ -13,7 +13,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** Interface text. Everything the owner writes herself carries its own `hu` version instead. */
 const en = {
   meta: {
-    home: 'styles, prices and booking', homeText: 'Browse braiding styles, see the full price and time, and book your appointment online.',
+    home: 'hair braiding, prices and booking', bookOnline: 'Book online.', homeText: 'Browse braiding styles, see the full price and time, and book your appointment online.',
     styles: 'Styles and prices', book: 'Book', find: 'Find my booking', booking: 'Your booking', policies: 'Policies',
   },
   common: { failed: "That didn't go through. Check your connection and try again.", offline: "We can't load this right now", retry: 'Try again', loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
@@ -73,7 +73,7 @@ const en = {
 
 const hu: typeof en = {
   meta: {
-    home: 'frizurák, árak és időpontfoglalás', homeText: 'Nézd meg a fonott frizurákat a teljes árral és időtartammal, és foglalj időpontot online.',
+    home: 'hajfonás, árak és időpontfoglalás', bookOnline: 'Foglalj online.', homeText: 'Nézd meg a fonott frizurákat a teljes árral és időtartammal, és foglalj időpontot online.',
     styles: 'Frizurák és árak', book: 'Foglalás', find: 'Foglalásom keresése', booking: 'A foglalásod', policies: 'Szabályzat',
   },
   common: { failed: 'Ez most nem sikerült. Ellenőrizd az internetkapcsolatot, és próbáld újra.', offline: 'Ez most nem tölthető be', retry: 'Újra', loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },

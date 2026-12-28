@@ -116,7 +116,13 @@ export const useStore = create<State>()(
       setStatus: (id, status) => set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),
       clearSamples: () => set((s) => ({ bookings: s.bookings.filter((b) => !b.sample) })),
     }),
-    { name: 'dreys-braids-hu', version: 1,
+    { name: 'dreys-braids-hu', version: 2,
+      // Version 2 added sample photos: give them to sample styles saved without any.
+      migrate: (saved, version) => {
+        const s = saved as State;
+        if (version < 2 && s.styles) s.styles = s.styles.map((x) => (x.photos.length ? x : { ...x, photos: seedStyles.find((y) => y.id === x.id)?.photos ?? [] }));
+        return s;
+      },
       // Settings added in later releases fall back to their defaults.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State>;

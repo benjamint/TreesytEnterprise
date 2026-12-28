@@ -19,7 +19,7 @@ const en = {
   common: { loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
   nav: { main: 'Main', styles: 'Styles', policies: 'Policies', booking: 'My booking', book: 'Book', open: 'Open menu', close: 'Close menu', switchTo: 'Magyar', studio: 'Studio', hours: 'Hours', closed: 'Closed' },
   home: {
-    browse: 'Browse styles', book: 'Book now', next: 'Next opening:', at: (d: string, t: string) => `${d} at ${t}`, preview: 'Preview a hair color',
+    browse: 'Browse styles', book: 'Book now', next: 'Next opening:', at: (d: string, t: string) => `${d} at ${t}`, heroAlt: 'Long red braids seen from behind', howAlt: 'A braider parting and braiding hair by hand',
     categories: 'What are you getting done?', count: (n: number, p: string) => `${plural(n, 'style', 'styles')}, from ${p}`,
     featured: 'Styles to start with', all: (n: number) => `See all ${n}`, how: 'No back-and-forth in the DMs',
     steps: (auto: boolean) => [
@@ -38,7 +38,7 @@ const en = {
   },
   options: { size: 'Size', length: 'Length', color: 'Hair color', extras: 'Extras', base: 'Starting price' },
   detail: {
-    gone: "This style isn't available", goneText: 'It may have been renamed or taken off the menu.', share: 'Share this style', copied: 'Link copied', copyFailed: 'Could not copy the link. Copy it from the address bar.', photo: (n: number) => `Photo ${n}`,
+    example: 'Example photo of this style, not a client of the studio.', gone: "This style isn't available", goneText: 'It may have been renamed or taken off the menu.', share: 'Share this style', copied: 'Link copied', copyFailed: 'Could not copy the link. Copy it from the address bar.', photo: (n: number) => `Photo ${n}`,
     hairIn: 'Braiding hair is included in the price.', hairOut: 'Please bring your own braiding hair.', need: (h: string) => `You'll need ${h}.`,
     about: (d: string) => `About ${d}`, deposit: (p: string) => `${p} deposit`, choose: 'Choose a time', openings: 'Next openings for this length of appointment',
     noneOpen: 'Nothing open for an appointment this long right now. A shorter length or fewer extras may fit.', prep: 'How to come prepared', more: 'You might also like', ask: 'Ask about this style', askMessage: (n: string) => `Hi! I have a question about ${n}.`,
@@ -77,7 +77,7 @@ const hu: typeof en = {
   common: { loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },
   nav: { main: 'Főmenü', styles: 'Frizurák', policies: 'Szabályzat', booking: 'Foglalásom', book: 'Foglalás', open: 'Menü megnyitása', close: 'Menü bezárása', switchTo: 'English', studio: 'Stúdió', hours: 'Nyitvatartás', closed: 'Zárva' },
   home: {
-    browse: 'Frizurák megtekintése', book: 'Időpontot foglalok', next: 'Következő szabad időpont:', at: (d, t) => `${d}, ${t}`, preview: 'Hajszín kipróbálása',
+    browse: 'Frizurák megtekintése', book: 'Időpontot foglalok', next: 'Következő szabad időpont:', at: (d, t) => `${d}, ${t}`, heroAlt: 'Hosszú, piros fonatok hátulról', howAlt: 'Fonás közben: kézzel választott és font tincsek',
     categories: 'Milyen frizurát szeretnél?', count: (n, p) => `${n} frizura, ${p}-tól`,
     featured: 'Kezdd ezekkel', all: (n) => `Összes (${n})`, how: 'Nem kell hosszan üzengetni',
     steps: (auto) => [
@@ -96,7 +96,7 @@ const hu: typeof en = {
   },
   options: { size: 'Méret', length: 'Hossz', color: 'Hajszín', extras: 'Extrák', base: 'Kezdő ár' },
   detail: {
-    gone: 'Ez a frizura nem elérhető', goneText: 'Lehet, hogy átneveztük vagy levettük a kínálatból.', share: 'Frizura megosztása', copied: 'Link másolva', copyFailed: 'Nem sikerült másolni. Másold ki a linket a címsorból.', photo: (n) => `${n}. fotó`,
+    example: 'Példafotó a frizuráról, nem a stúdió vendége.', gone: 'Ez a frizura nem elérhető', goneText: 'Lehet, hogy átneveztük vagy levettük a kínálatból.', share: 'Frizura megosztása', copied: 'Link másolva', copyFailed: 'Nem sikerült másolni. Másold ki a linket a címsorból.', photo: (n) => `${n}. fotó`,
     hairIn: 'Az ár tartalmazza a póthajat.', hairOut: 'Kérjük, hozz magaddal póthajat.', need: (h) => `Ennyire lesz szükséged: ${h}.`,
     about: (d) => `Körülbelül ${d}`, deposit: (p) => `${p} foglaló`, choose: 'Időpontot választok', openings: 'A következő szabad időpontok ehhez a frizurához',
     noneOpen: 'Ilyen hosszú időpont most nincs szabadon. Rövidebb hosszal vagy kevesebb extrával beleférhet.', prep: 'Hogyan készülj?', more: 'Ezek is tetszhetnek', ask: 'Kérdezz erről a frizuráról', askMessage: (n) => `Szia! Kérdésem lenne erről a frizuráról: ${n}.`,

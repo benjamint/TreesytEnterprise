@@ -30,3 +30,26 @@ On Vercel, set the project's root directory to `dreys-braids`.
 - Row-level security: the public reads live styles, settings (without the address) and free times, never other clients' bookings. Clients open their own booking by its reference.
 - Reminders should go out in `booking.lang`, the language the client booked in.
 - Still to come: studio login, photo storage, deposits, email or text reminders, and link previews for new styles (they read the sample catalog today).
+
+## Sample photos
+
+`public/photos` holds stock photos from Pexels, hosted here and cropped. They are free for commercial use, but must not suggest the people shown are clients or endorse the studio, so each style page labels them as examples. Uploading a studio photo and removing the sample replaces them.
+
+| File | Source |
+| --- | --- |
+| `classic-knotless.jpg` | https://www.pexels.com/photo/7624816/ |
+| `classic-knotless-2.jpg` | https://www.pexels.com/photo/3482712/ |
+| `boho-knotless.jpg` | https://www.pexels.com/photo/28383173/ |
+| `knotless-bob.jpg` | https://www.pexels.com/photo/4625067/ |
+| `classic-box-braids.jpg` | https://www.pexels.com/photo/6521336/ |
+| `jumbo-box-braids.jpg` | https://www.pexels.com/photo/3886347/ |
+| `straight-back-cornrows.jpg` | https://www.pexels.com/photo/8846209/ |
+| `stitch-braids.jpg` | https://www.pexels.com/photo/19743914/ |
+| `fulani-braids.jpg` | https://www.pexels.com/photo/37489451/ |
+| `fulani-braids-2.jpg` | https://www.pexels.com/photo/37489452/ |
+| `passion-twists.jpg` | https://www.pexels.com/photo/12596079/ |
+| `senegalese-twists.jpg` | https://www.pexels.com/photo/10013272/ |
+| `soft-locs.jpg` | https://www.pexels.com/photo/3228834/ |
+| `kids-beaded-braids.jpg` | https://www.pexels.com/photo/4671331/ |
+| `home-hero.jpg` | https://www.pexels.com/photo/4800579/ |
+| `home-how.jpg` | https://www.pexels.com/photo/12275480/ |

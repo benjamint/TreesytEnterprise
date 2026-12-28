@@ -1,5 +1,6 @@
 'use client';
 import { ChevronLeft, Share2 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -8,6 +9,7 @@ import { money, time } from '@/lib/format';
 import { dict, own } from '@/lib/i18n';
 import { useI18n } from '@/lib/use-i18n';
 import { useNow, useReady, useStore } from '@/lib/store';
+import { SAMPLE_PHOTOS } from '@/lib/seed';
 import type { Style } from '@/lib/types';
 import { StyleImage } from './braid-art';
 import { StyleCard } from './catalog';
@@ -56,10 +58,11 @@ function Detail({ style }: { style: Style }) {
       </div>
       <div className="mt-2 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-14">
         <div className="md:sticky md:top-20 md:self-start">
-          <div className="aspect-square overflow-hidden rounded-3xl bg-mist md:aspect-[4/5] md:max-h-[calc(100dvh-7rem)] md:w-full"><StyleImage style={style} photo={photo} tone={sel.color} className="size-full" /></div>
+          <div className="aspect-square overflow-hidden rounded-3xl bg-mist md:aspect-[4/5] md:max-h-[calc(100dvh-7rem)] md:w-full"><StyleImage style={style} photo={photo} tone={sel.color} priority sizes="(min-width: 768px) 50vw, 100vw" className="size-full" /></div>
+          {style.photos[photo]?.startsWith(SAMPLE_PHOTOS) && <p className="mt-2 text-sm text-soft">{t.detail.example}</p>}
           {style.photos.length > 1 && (
             <div className="no-bar mt-3 flex gap-2 overflow-x-auto p-1">
-              {style.photos.map((p, i) => <button key={i} type="button" aria-label={t.detail.photo(i + 1)} aria-pressed={photo === i} onClick={() => setPhoto(i)} className={cx('size-18 shrink-0 overflow-hidden rounded-xl', photo === i && 'ring-2 ring-wine')}><img src={p} alt="" className="size-full object-cover" /></button>)}
+              {style.photos.map((p, i) => <button key={i} type="button" aria-label={t.detail.photo(i + 1)} aria-pressed={photo === i} onClick={() => setPhoto(i)} className={cx('size-18 shrink-0 overflow-hidden rounded-xl', photo === i && 'ring-2 ring-wine')}><Image src={p} alt="" width={160} height={200} className="size-full object-cover" /></button>)}
             </div>
           )}
         </div>
@@ -70,7 +73,7 @@ function Detail({ style }: { style: Style }) {
           <div className="mt-8"><StyleOptions style={style} sel={sel} onChange={setSel} /></div>
 
           <div className="mt-8 rounded-3xl bg-mist p-5 sm:p-6">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div><p className="font-display text-4xl font-bold tabular-nums">{money(q.price, settings.currency)}</p><p className="mt-1 text-soft">{t.detail.about(duration(q.minutes))}{deposit > 0 && `, ${t.detail.deposit(money(deposit, settings.currency))}`}</p></div>
               <ButtonLink href={href} size="lg" className="max-md:hidden">{t.detail.choose}</ButtonLink>
             </div>

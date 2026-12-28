@@ -39,9 +39,14 @@ const PREP = 'Come with hair washed, fully dry, detangled and free of heavy oils
 
 const PREP_HU = 'Mosott, teljesen száraz, kifésült és nehéz olajoktól mentes hajjal gyere. Ha mosásra vagy a régi frizura kibontására van szükséged, add hozzá a foglaláshoz, hogy legyen rá idő.';
 
+/** Stock photos (Pexels) until the studio's own are uploaded; sources are listed in the README. */
+export const SAMPLE_PHOTOS = '/photos/';
+const TWO = ['classic-knotless', 'fulani-braids'];
+const samplePhotos = (slug: string) => [slug, ...(TWO.includes(slug) ? [`${slug}-2`] : [])].map((n) => `${SAMPLE_PHOTOS}${n}.jpg`);
+
 const style = (s: Pick<Style, 'name' | 'slug' | 'categoryId' | 'summary' | 'description' | 'basePrice' | 'baseMinutes' | 'pattern' | 'tone'> & Partial<Style>): Style => ({
   id: s.slug, sizes: sizes(), lengths: lengths(), addOnIds: ['takedown', 'wash', 'curls', 'beads', 'cuffs'],
-  hairIncluded: true, prep: PREP, photos: [], live: true, featured: false, ...s,
+  hairIncluded: true, prep: PREP, photos: samplePhotos(s.slug), live: true, featured: false, ...s,
 });
 
 export const seedStyles: Style[] = [

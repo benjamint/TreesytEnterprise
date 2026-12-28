@@ -1,15 +1,16 @@
 'use client';
 import { ArrowRight, Search } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { fromMinutes, fromPrice, nextOpenings } from '@/lib/engine';
-import { HAIR, money, time } from '@/lib/format';
+import { money, time } from '@/lib/format';
 import { own } from '@/lib/i18n';
 import { useI18n } from '@/lib/use-i18n';
 import { useNow, useReady, useStore } from '@/lib/store';
-import type { HairCode, Style } from '@/lib/types';
-import { BraidCurtain, StyleImage } from './braid-art';
+import type { Style } from '@/lib/types';
+import { StyleImage } from './braid-art';
 import { WhatsAppLink } from './site-shell';
 import { Button, ButtonLink, Empty, cx } from './ui';
 
@@ -19,7 +20,7 @@ export function StyleCard({ style }: { style: Style }) {
   return (
     <Link href={href(`/styles/${style.slug}`)} className="group block">
       <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-mist">
-        <StyleImage style={style} className="size-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <StyleImage style={style} sizes="(min-width: 1024px) 300px, 50vw" className="size-full transition-transform duration-500 group-hover:scale-[1.03]" />
       </div>
       <h3 className="mt-3 text-lg group-hover:text-wine">{own(style, 'name', lang)}</h3>
       <p className="mt-1 font-semibold tabular-nums">{t.common.from(money(fromPrice(style), currency))}</p>
@@ -30,14 +31,11 @@ export function StyleCard({ style }: { style: Style }) {
 
 const GRID = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4';
 
-const HERO_TONES: HairCode[] = ['99J', '1B', '30', '27'];
-
 export function Home() {
   const { t, lang, href, day } = useI18n();
   const { settings, styles, categories, availability, bookings } = useStore();
   const ready = useReady();
   const now = useNow();
-  const [tone, setTone] = useState<HairCode>('99J');
   const live = styles.filter((s) => s.live);
   const featured = [...live.filter((s) => s.featured), ...live.filter((s) => !s.featured)].slice(0, 8);
   const quickest = live.length ? Math.min(...live.map(fromMinutes)) : 0;
@@ -56,13 +54,9 @@ export function Home() {
             </div>
             <p className="mt-6 min-h-6 text-ink/80">{openings[0] && <>{t.home.next} <strong className="text-ink">{t.home.at(day(openings[0].date), time(openings[0].start))}</strong></>}</p>
           </div>
-          <div className="relative order-1 -mx-4 h-64 overflow-hidden md:order-2 md:mx-0 md:h-auto md:overflow-visible">
-            <BraidCurtain tone={tone} className="absolute inset-x-0 -top-28 h-96 w-full md:top-0 md:h-full md:overflow-visible" />
-            <div className="absolute bottom-5 right-0 hidden gap-1 rounded-full bg-paper p-1.5 md:flex" role="group" aria-label={t.home.preview}>
-              {HERO_TONES.map((c) => (
-                <button key={c} type="button" aria-label={t.hair[c]} title={t.hair[c]} aria-pressed={tone === c} onClick={() => setTone(c)}
-                  className={cx('size-9 rounded-full border-4 border-paper', tone === c && 'ring-2 ring-ink')} style={{ background: HAIR[c].base }} />
-              ))}
+          <div className="relative order-1 -mx-4 h-[22rem] sm:h-[28rem] md:order-2 md:mx-0 md:h-auto">
+            <div className="absolute inset-0 md:-right-[calc((100vw-min(100vw,76rem))/2+clamp(1rem,4vw,2.5rem))]">
+              <Image src="/photos/home-hero.jpg" alt={t.home.heroAlt} fill preload sizes="(min-width: 768px) 55vw, 100vw" className="object-cover object-[50%_60%]" />
             </div>
           </div>
         </div>
@@ -73,8 +67,9 @@ export function Home() {
         <ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((c) => ({ c, list: live.filter((s) => s.categoryId === c.id) })).filter((x) => x.list.length).map(({ c, list }) => (
             <li key={c.id} className="border-t">
-              <Link href={href(`/styles?category=${c.slug}`)} className="group flex items-center justify-between gap-4 py-5">
-                <span><span className="font-display text-xl font-semibold group-hover:text-wine">{own(c, 'name', lang)}</span><span className="mt-1 block text-soft">{own(c, 'blurb', lang)}</span><span className="mt-1 block font-semibold tabular-nums">{t.home.count(list.length, money(Math.min(...list.map(fromPrice)), settings.currency))}</span></span>
+              <Link href={href(`/styles?category=${c.slug}`)} className="group flex items-center gap-4 py-5">
+                <span className="size-20 shrink-0 overflow-hidden rounded-xl bg-mist"><StyleImage style={list[0]} sizes="112px" className="size-full" /></span>
+                <span className="grow"><span className="font-display text-xl font-semibold group-hover:text-wine">{own(c, 'name', lang)}</span><span className="mt-1 block text-soft">{own(c, 'blurb', lang)}</span><span className="mt-1 block font-semibold tabular-nums">{t.home.count(list.length, money(Math.min(...list.map(fromPrice)), settings.currency))}</span></span>
                 <ArrowRight className="shrink-0 text-wine transition-transform group-hover:translate-x-1" size={20} />
               </Link>
             </li>
@@ -91,8 +86,11 @@ export function Home() {
       </section>
 
       <section className="wrap pt-20 md:pt-28" aria-labelledby="how">
-        <div className="grid gap-10 rounded-3xl bg-mist p-6 md:grid-cols-[1fr_1.6fr] md:p-12">
-          <h2 id="how" className="text-3xl md:text-4xl">{t.home.how}</h2>
+        <div className="grid gap-10 rounded-3xl bg-mist p-6 md:grid-cols-2 md:items-center md:p-12">
+          <div>
+            <h2 id="how" className="text-3xl md:text-4xl">{t.home.how}</h2>
+            <Image src="/photos/home-how.jpg" alt={t.home.howAlt} width={1600} height={1068} sizes="(min-width: 768px) 45vw, 100vw" className="mt-6 aspect-[3/2] w-full rounded-2xl object-cover" />
+          </div>
           <ol className="space-y-6">
             {t.home.steps(settings.autoConfirm).map(([title, b], i) => (
               <li key={title} className="flex gap-4"><span className="font-display text-2xl font-bold text-wine tabular-nums">{i + 1}</span><div><h3 className="text-xl">{title}</h3><p className="mt-1 text-soft">{b}</p></div></li>

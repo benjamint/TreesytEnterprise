@@ -1,5 +1,6 @@
 'use client';
 import { useId, type ReactNode } from 'react';
+import Image from 'next/image';
 import { HAIR } from '@/lib/format';
 import { own } from '@/lib/i18n';
 import { useI18n } from '@/lib/use-i18n';
@@ -170,33 +171,11 @@ export function BraidArt({ pattern, tone, className, label }: { pattern: Pattern
   );
 }
 
-/** The hero: braids of different lengths hanging from the top edge, finished with beads. */
-export function BraidCurtain({ tone, className }: { tone: HairCode; className?: string }) {
-  const id = `c${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const t = HAIR[tone];
-  const w = 62, gap = 64, count = 16;
-  return (
-    <svg viewBox="0 0 660 640" preserveAspectRatio="xMidYMin slice" className={className} aria-hidden>
-      <defs><BraidTile id={`${id}p`} w={w} kind="plait" t={t} /></defs>
-      {Array.from({ length: count }, (_, i) => {
-        const len = 330 + Math.sin(i * 0.62 + 0.2) * 120 + wobble(i, 70);
-        return (
-          <g key={i} className="sway" style={{ animationDelay: `${-i * 0.7}s`, animationDuration: `${4.5 + (i % 4) * 0.6}s` }}>
-            <Strand tile={`${id}p`} x={i * gap + 5} y={-10} w={w} len={len}
-              ends={<>{[0, 1, 2].slice(0, 1 + (i % 3)).map((k) => <Bead key={k} x={10} y={len - 8 + k * 32} w={42} c={BEADS[(i + k) % 3]} />)}
-                <path d={`M${w * 0.3} ${len + 24 + (i % 3) * 32} q2 26 -4 44 M${w * 0.5} ${len + 24 + (i % 3) * 32} q-2 30 2 54 M${w * 0.7} ${len + 24 + (i % 3) * 32} q0 24 6 40`} stroke={t.base} strokeWidth={5} strokeLinecap="round" fill="none" /></>} />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 /** A real photo when there is one, otherwise the illustration. */
-export function StyleImage({ style, photo = 0, tone, className = '' }: { style: Style; photo?: number; tone?: HairCode; className?: string }) {
+export function StyleImage({ style, photo = 0, tone, className = '', sizes = '80px', priority }: { style: Style; photo?: number; tone?: HairCode; className?: string; sizes?: string; priority?: boolean }) {
   const { t, lang } = useI18n();
   const name = own(style, 'name', lang);
   const src = style.photos[photo];
-  if (src) return <img src={src} alt={name} className={`object-cover ${className}`} />;
+  if (src) return <Image src={src} alt={name} width={1000} height={1250} sizes={sizes} preload={priority} className={`object-cover ${className}`} />;
   return <BraidArt pattern={style.pattern} tone={tone ?? style.tone} label={t.catalog.art(name)} className={className} />;
 }

@@ -8,6 +8,7 @@ import { HAIR, day, duration, money, time } from '@/lib/format';
 import { useNow, useReady, useStore } from '@/lib/store';
 import type { HairCode, Style } from '@/lib/types';
 import { BraidCurtain, StyleImage } from './braid-art';
+import { WhatsAppLink } from './site-shell';
 import { Button, ButtonLink, Empty, cx } from './ui';
 
 export function StyleCard({ style }: { style: Style }) {
@@ -66,10 +67,10 @@ export function Home() {
       <section className="wrap pt-14 md:pt-20" aria-labelledby="cats">
         <h2 id="cats" className="text-3xl md:text-4xl">What are you getting done?</h2>
         <ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.filter((c) => live.some((s) => s.categoryId === c.id)).map((c) => (
+          {categories.map((c) => ({ c, list: live.filter((s) => s.categoryId === c.id) })).filter((x) => x.list.length).map(({ c, list }) => (
             <li key={c.id} className="border-t">
               <Link href={`/styles?category=${c.slug}`} className="group flex items-center justify-between gap-4 py-5">
-                <span><span className="font-display text-xl font-semibold group-hover:text-wine">{c.name}</span><span className="mt-1 block text-soft">{c.blurb}</span></span>
+                <span><span className="font-display text-xl font-semibold group-hover:text-wine">{c.name}</span><span className="mt-1 block text-soft">{c.blurb}</span><span className="mt-1 block font-semibold tabular-nums">{list.length} {list.length === 1 ? 'style' : 'styles'}, from {money(Math.min(...list.map(fromPrice)), settings.currency)}</span></span>
                 <ArrowRight className="shrink-0 text-wine transition-transform group-hover:translate-x-1" size={20} />
               </Link>
             </li>
@@ -167,6 +168,12 @@ export function Catalog() {
       <p className="my-5 text-soft" role="status">{shown.length} {shown.length === 1 ? 'style' : 'styles'}</p>
       {shown.length ? <div className={GRID}>{shown.map((s) => <StyleCard key={s.id} style={s} />)}</div>
         : <Empty title="No styles match"><p>Try a different word or a wider price or time.</p><Button className="mt-5" variant="secondary" onClick={reset}>Clear filters</Button></Empty>}
+      {settings.whatsapp && (
+        <section className="mt-16 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-blush p-6 md:p-10">
+          <div><h2 className="text-2xl md:text-3xl">Have a picture of the style you want?</h2><p className="mt-2 max-w-lg text-ink/80">Send it over and we&apos;ll tell you which style, size and length to book.</p></div>
+          <WhatsAppLink message="Hi! I have a picture of a style I want. Which one should I book?" className="bg-transparent">Send a photo</WhatsAppLink>
+        </section>
+      )}
     </div>
   );
 }

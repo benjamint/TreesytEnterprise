@@ -9,6 +9,7 @@ import { useNow, useReady, useStore } from '@/lib/store';
 import type { Style } from '@/lib/types';
 import { StyleImage } from './braid-art';
 import { StyleCard } from './catalog';
+import { WhatsAppLink } from './site-shell';
 import { StyleOptions, defaultSelection, toQuery, useQuote } from './style-options';
 import { ButtonLink, Empty, IconButton, Loading, cx } from './ui';
 
@@ -59,7 +60,7 @@ function Detail({ style }: { style: Style }) {
         <div>
           <h1 className="text-4xl md:text-5xl">{style.name}</h1>
           <p className="mt-3 text-lg text-soft">{style.description || style.summary}</p>
-          <p className="mt-3 font-semibold">{style.hairIncluded ? 'Braiding hair is included in the price.' : 'Please bring your own braiding hair.'}</p>
+          <p className="mt-3 font-semibold">{style.hairIncluded ? 'Braiding hair is included in the price.' : 'Please bring your own braiding hair.'}{!style.hairIncluded && style.hairNote && <span className="font-normal text-soft"> You&apos;ll need {style.hairNote}.</span>}</p>
           <div className="mt-8"><StyleOptions style={style} sel={sel} onChange={setSel} /></div>
 
           <div className="mt-8 rounded-3xl bg-mist p-5 sm:p-6">
@@ -76,6 +77,7 @@ function Detail({ style }: { style: Style }) {
             {ready && !openings.length && <p className="mt-4 border-t border-ink/10 pt-4 text-soft">Nothing open for an appointment this long right now. A shorter length or fewer extras may fit.</p>}
           </div>
 
+          <WhatsAppLink className="mt-4 w-full" message={`Hi! I have a question about ${style.name}.`}>Ask about this style</WhatsAppLink>
           <div className="mt-6 divide-y border-y">
             {([['How to come prepared', style.prep], ...settings.policies.slice(0, 2).map((p) => [p.title, p.body])] as [string, string][]).filter(([, b]) => b).map(([t, b]) => (
               <details key={t} className="group"><summary className="flex min-h-14 items-center justify-between font-semibold">{t}<span aria-hidden className="text-xl text-wine transition-transform group-open:rotate-45">+</span></summary><p className="pb-5 text-soft">{b}</p></details>

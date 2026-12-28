@@ -89,7 +89,7 @@ export const seedSettings: Settings = {
   name: "Drey's Braids",
   tagline: 'Pick your braids. See the price. Take the chair.',
   about: 'A one-on-one braiding studio. Every appointment is with Drey, from the first part to the last braid.',
-  phone: '', email: '', instagram: '', area: '', address: '',
+  phone: '', email: '', instagram: '', whatsapp: '', area: '', address: '',
   currency: 'USD', timeZone: 'America/New_York',
   depositType: 'percent', depositValue: 25,
   depositNote: 'Drey will send you payment details for the deposit when your request is accepted. It comes off your total.',

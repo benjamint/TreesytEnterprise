@@ -112,7 +112,13 @@ export const useStore = create<State>()(
       setStatus: (id, status) => set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),
       clearSamples: () => set((s) => ({ bookings: s.bookings.filter((b) => !b.sample) })),
     }),
-    { name: 'dreys-braids', version: 1, storage: createJSONStorage(() => storage), skipHydration: true },
+    { name: 'dreys-braids', version: 1,
+      // Settings added in later releases fall back to their defaults.
+      merge: (saved, current) => {
+        const s = (saved ?? {}) as Partial<State>;
+        return { ...current, ...s, settings: { ...current.settings, ...s.settings } };
+      },
+      storage: createJSONStorage(() => storage), skipHydration: true },
   ),
 );
 

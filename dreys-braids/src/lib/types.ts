@@ -19,6 +19,8 @@ export type Style = {
   lengths: Option[];
   addOnIds: string[];
   hairIncluded: boolean;
+  /** What to buy when hair isn't included, e.g. "5 to 6 packs of pre-stretched hair". */
+  hairNote?: string;
   /** How the client should arrive. */
   prep: string;
   /** First photo is the cover. Data URLs for now, Supabase Storage URLs later. */
@@ -83,6 +85,8 @@ export type Settings = {
   phone: string;
   email: string;
   instagram: string;
+  /** With country code; turns on the "send a photo" links. */
+  whatsapp: string;
   /** Shown publicly. */
   area: string;
   /** Shared only once a booking is confirmed. */

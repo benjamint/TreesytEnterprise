@@ -1,17 +1,24 @@
 'use client';
-import { Menu, X } from 'lucide-react';
+import { Menu, MessageCircle, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { WEEKDAYS, time } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { ButtonLink, IconButton, cx } from './ui';
+import { ButtonLink, IconButton, buttonClass, cx } from './ui';
 
 const NAV = [['/styles', 'Styles'], ['/policies', 'Policies'], ['/booking', 'My booking']] as const;
 
 export function Wordmark({ className }: { className?: string }) {
   const name = useStore((s) => s.settings.name);
   return <span className={cx('font-display text-xl font-bold tracking-tight', className)}>{name}</span>;
+}
+
+/** Opens a WhatsApp chat with the message filled in. Renders nothing until a number is set in Settings. */
+export function WhatsAppLink({ message, children, className }: { message: string; children: React.ReactNode; className?: string }) {
+  const digits = useStore((s) => s.settings.whatsapp).replace(/\D/g, '');
+  if (!digits) return null;
+  return <a href={`https://wa.me/${digits}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' }, className)}><MessageCircle size={18} />{children}</a>;
 }
 
 export function SiteHeader() {
@@ -67,6 +74,7 @@ export function SiteFooter() {
           <Link href="/booking">Find my booking</Link>
           {s.phone && <a href={`tel:${s.phone.replace(/[^+\d]/g, '')}`}>{s.phone}</a>}
           {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
+          {s.whatsapp && <a href={`https://wa.me/${s.whatsapp.replace(/\D/g, '')}`}>WhatsApp</a>}
           {handle && <a href={`https://instagram.com/${encodeURIComponent(handle)}`}>@{handle}</a>}
         </div>
         <div><h2 className="mb-3 text-lg">Hours</h2><Hours /></div>

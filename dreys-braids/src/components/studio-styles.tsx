@@ -190,6 +190,7 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
           <TextArea label="Description" value={s.description} onChange={(e) => set({ description: e.target.value })} />
           <TextArea label="How to come prepared" rows={3} value={s.prep} onChange={(e) => set({ prep: e.target.value })} />
           <Toggle label="Hair included" hint="Braiding hair is part of the price." checked={s.hairIncluded} onChange={(hairIncluded) => set({ hairIncluded })} />
+          {!s.hairIncluded && <TextField label="Hair the client needs to bring" placeholder="5 to 6 packs of pre-stretched hair" hint="Finishes the sentence “You'll need …”" value={s.hairNote ?? ''} onChange={(e) => set({ hairNote: e.target.value })} />}
         </section>
         <section>
           <h2 className={H}>Price and time</h2>

@@ -7,6 +7,7 @@ import { download, icsFor } from '@/lib/browser';
 import { canChange, holdsSlot } from '@/lib/engine';
 import { HAIR, duration, longDay, money, time } from '@/lib/format';
 import { useNow, useReady, useStore } from '@/lib/store';
+import { WhatsAppLink } from './site-shell';
 import { TimePicker, type Slot } from './time-picker';
 import { Button, ButtonLink, Dialog, Empty, Loading, StatusTag, TextField } from './ui';
 
@@ -67,6 +68,7 @@ export function BookingView({ refCode }: { refCode: string }) {
         </div>
       )}
       {holdsSlot(b) && !editable && <p className="mt-4">It is less than {settings.cancelNoticeHours} hours away, so please contact the studio directly to make a change.</p>}
+      <WhatsAppLink className="mt-4" message={`Hi! This is about my booking ${b.ref}.`}>Message about this booking</WhatsAppLink>
       {b.status === 'cancelled' && <ButtonLink href="/styles" className="mt-6">Book something else</ButtonLink>}
 
       <Dialog wide open={dialog === 'move'} onClose={() => setDialog(null)} title="Move your appointment">

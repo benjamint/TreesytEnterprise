@@ -112,7 +112,7 @@ export const useStore = create<State>()(
       setStatus: (id, status) => set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),
       clearSamples: () => set((s) => ({ bookings: s.bookings.filter((b) => !b.sample) })),
     }),
-    { name: 'dreys-braids', version: 1,
+    { name: 'dreys-braids-hu', version: 1,
       // Settings added in later releases fall back to their defaults.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State>;
@@ -131,7 +131,7 @@ export function useStoreSync() {
       if (!s.started) useStore.setState({ started: true, bookings: [...s.bookings, ...sampleBookings(nowIn(s.settings.timeZone))] });
     };
     void load();
-    const onStorage = (e: StorageEvent) => { if (e.key === 'dreys-braids') void useStore.persist.rehydrate(); };
+    const onStorage = (e: StorageEvent) => { if (e.key === 'dreys-braids-hu') void useStore.persist.rehydrate(); };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);

@@ -130,7 +130,9 @@ export function Catalog() {
     .sort((a, b) => (sort === 'price' ? fromPrice(a) - fromPrice(b) : sort === 'time' ? fromMinutes(a) - fromMinutes(b) : Number(b.featured) - Number(a.featured)));
 
   const top = Math.max(0, ...live.map(fromPrice));
-  const unit = top > 1000 ? 10 ** Math.floor(Math.log10(top)) / 2 : 50;
+  // A round step (1, 2 or 5 times a power of ten) that gives about six choices in any currency.
+  const rough = Math.max(1, top / 6), mag = 10 ** Math.floor(Math.log10(rough));
+  const unit = mag * ([1, 2, 5].find((n) => n * mag >= rough) ?? 10);
   const prices = [1, 2, 3, 4, 5, 6].map((n) => n * unit).filter((p) => p < top);
   const go = (slug: string) => router.replace(slug ? `/styles?category=${slug}` : '/styles', { scroll: false });
   const reset = () => { setQ(''); setMaxHours(0); setMaxPrice(0); go(''); };

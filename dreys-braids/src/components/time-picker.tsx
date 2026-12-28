@@ -30,7 +30,8 @@ export function TimePicker({ minutes, value, onPick, ignoreId }: { minutes: numb
   const [shown, setShown] = useState<string | null>(null);
   const month = shown ?? monthOf(date);
   const next = shiftMonth(month, 1);
-  const cells = Array.from({ length: weekday(month) + (Date.parse(next) - Date.parse(month)) / 86_400_000 }, (_, i) => (i < weekday(month) ? null : addDays(month, i - weekday(month))));
+  const lead = (weekday(month) + 6) % 7;
+  const cells = Array.from({ length: lead + (Date.parse(next) - Date.parse(month)) / 86_400_000 }, (_, i) => (i < lead ? null : addDays(month, i - lead)));
   const state = dayState({ ...q, date });
   const groups = [['Morning', 0, 720], ['Afternoon', 720, 1020], ['Evening', 1020, 1440]] as const;
 
@@ -47,7 +48,7 @@ export function TimePicker({ minutes, value, onPick, ignoreId }: { minutes: numb
           </div>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} aria-hidden className="pb-1 text-sm font-semibold text-soft">{d}</span>)}
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} aria-hidden className="pb-1 text-sm font-semibold text-soft">{d}</span>)}
           {cells.map((d, i) => {
             if (!d) return <span key={i} />;
             const open = dayState({ ...q, date: d }).slots.length > 0;

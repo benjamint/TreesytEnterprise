@@ -8,7 +8,8 @@ const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 export const addDays = (date: string, n: number) => new Date(toUtc(date) + n * DAY).toISOString().slice(0, 10);
 export const weekday = (date: string) => new Date(toUtc(date)).getUTCDay();
 export const daysBetween = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / DAY);
-export const startOfWeek = (date: string) => addDays(date, -weekday(date));
+/** Weeks start on Monday. */
+export const startOfWeek = (date: string) => addDays(date, -((weekday(date) + 6) % 7));
 
 export type Now = { date: string; minutes: number };
 
@@ -42,10 +43,12 @@ export function quote(style: Style, sel: Selection, addOns: Option[]) {
   };
 }
 
-export function depositFor(price: number, s: Pick<Settings, 'depositType' | 'depositValue'>) {
+export function depositFor(price: number, s: Pick<Settings, 'depositType' | 'depositValue' | 'currency'>) {
   if (s.depositType === 'none') return 0;
   if (s.depositType === 'fixed') return Math.min(price, s.depositValue);
-  return Math.round((price * s.depositValue) / 100);
+  // Forint amounts are large, so keep deposits to round hundreds.
+  const unit = s.currency === 'HUF' ? 100 : 1;
+  return Math.min(price, Math.round((price * s.depositValue) / 100 / unit) * unit);
 }
 
 // ---- Availability ----

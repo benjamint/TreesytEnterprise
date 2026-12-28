@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, canChange, dayState, depositFor, fromPrice, nextOpenings, nowIn, quote, uniqueSlug, weekday } from './engine';
+import { addDays, canChange, dayState, depositFor, fromPrice, nextOpenings, nowIn, quote, startOfWeek, uniqueSlug, weekday } from './engine';
 import { seedAddOns, seedAvailability, seedStyles } from './seed';
 import type { Availability, Booking } from './types';
 
@@ -66,9 +66,10 @@ describe('money and rules', () => {
     expect(fromPrice(s)).toBe(120);
   });
   it('works out deposits', () => {
-    expect(depositFor(170, { depositType: 'percent', depositValue: 25 })).toBe(43);
-    expect(depositFor(30, { depositType: 'fixed', depositValue: 50 })).toBe(30);
-    expect(depositFor(30, { depositType: 'none', depositValue: 50 })).toBe(0);
+    expect(depositFor(170, { depositType: 'percent', depositValue: 25, currency: 'EUR' })).toBe(43);
+    expect(depositFor(45_500, { depositType: 'percent', depositValue: 25, currency: 'HUF' })).toBe(11_400);
+    expect(depositFor(30, { depositType: 'fixed', depositValue: 50, currency: 'EUR' })).toBe(30);
+    expect(depositFor(30, { depositType: 'none', depositValue: 50, currency: 'EUR' })).toBe(0);
   });
   it('stops free changes inside the notice period', () => {
     expect(canChange(booking({}), now, 47)).toBe(true);
@@ -78,6 +79,10 @@ describe('money and rules', () => {
     expect(nowIn('America/New_York', new Date('2027-01-05T03:30:00Z'))).toEqual({ date: MON, minutes: 1350 });
     expect(nowIn('UTC', new Date('2027-01-05T00:05:00Z'))).toEqual({ date: '2027-01-05', minutes: 5 });
     expect(weekday(MON)).toBe(1);
+  });
+  it('starts weeks on Monday', () => {
+    expect(startOfWeek(MON)).toBe(MON);
+    expect(startOfWeek('2027-01-10')).toBe(MON);
   });
   it('makes unique slugs', () => expect(uniqueSlug('Boho Knotless!', ['boho-knotless'])).toBe('boho-knotless-2'));
   it('ships a sample catalog that can actually be booked', () => {

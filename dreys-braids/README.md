@@ -11,6 +11,8 @@ npm run test     # booking engine
 npm run lint && npm run build
 ```
 
+Set up for Hungary: forint, Budapest time, 24-hour clock, weeks from Monday. Currency and time zone are in Settings.
+
 On Vercel, set the project's root directory to `dreys-braids`.
 
 | Path | What |

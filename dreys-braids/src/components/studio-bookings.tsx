@@ -171,7 +171,7 @@ function Week({ onOpen }: { onOpen: (id: string) => void }) {
           <span />{days.map((d) => <div key={d} className={cx('border-l px-2 py-2.5 text-sm', d === now.date && 'bg-wine text-white')}><span className="font-semibold">{day(d, { weekday: 'short' })}</span> {Number(d.slice(8))}</div>)}
         </div>
         <div className="grid grid-cols-[3.5rem_repeat(7,1fr)]" style={{ height: px(to * 60) }}>
-          <div className="relative">{Array.from({ length: to - from - 1 }, (_, i) => <span key={i} className="absolute right-2 -translate-y-1/2 text-xs text-soft" style={{ top: (i + 1) * 48 }}>{time((from + i + 1) * 60).replace(':00', '')}</span>)}</div>
+          <div className="relative">{Array.from({ length: to - from - 1 }, (_, i) => <span key={i} className="absolute right-2 -translate-y-1/2 text-xs text-soft" style={{ top: (i + 1) * 48 }}>{time((from + i + 1) * 60)}</span>)}</div>
           {days.map((d) => (
             <div key={d} className="relative border-l bg-mist">
               {windowsFor(d, availability).map((w) => <div key={w.start} className="absolute inset-x-0 bg-paper" style={{ top: px(w.start), height: px(w.end) - px(w.start), backgroundImage: 'linear-gradient(var(--color-line) 1px, transparent 1px)', backgroundSize: '100% 48px' }} />)}

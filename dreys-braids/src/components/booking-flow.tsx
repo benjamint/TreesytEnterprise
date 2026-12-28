@@ -122,7 +122,7 @@ function Steps({ style }: { style: Style }) {
           </li>
         ))}
       </ol>
-      <div className="grid gap-10 lg:grid-cols-[1fr_21rem] lg:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem] lg:gap-14">
         <div className="min-w-0">
           <h1 ref={top} tabIndex={-1} className="mb-6 text-3xl outline-none md:text-4xl">{[style.name, 'When suits you?', 'Your details'][step]}</h1>
 
@@ -176,7 +176,7 @@ function Steps({ style }: { style: Style }) {
               {deposit > 0 && <div><dt>Deposit</dt><dd className="tabular-nums">{money(deposit, settings.currency)}</dd></div>}
             </dl>
             {deposit > 0 && <p className="mt-3 text-sm text-soft">{settings.depositNote}</p>}
-            <Button size="lg" className="mt-5 hidden w-full lg:inline-flex" disabled={next.off} onClick={next.go}>{next.label}</Button>
+            <Button size="lg" className="mt-5 w-full max-lg:hidden" disabled={next.off} onClick={next.go}>{next.label}</Button>
           </div>
         </aside>
       </div>

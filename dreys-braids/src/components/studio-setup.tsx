@@ -119,7 +119,7 @@ export function SharePage() {
   );
 }
 
-const CURRENCIES = ['USD', 'CAD', 'GBP', 'EUR', 'GHS', 'NGN', 'KES', 'ZAR', 'XOF', 'AED', 'AUD', 'JMD'];
+const CURRENCIES = ['HUF', 'EUR', 'USD', 'CAD', 'GBP', 'GHS', 'NGN', 'KES', 'ZAR', 'XOF', 'AED', 'AUD', 'JMD'];
 
 export function SettingsPage() {
   const { settings, saveSettings } = useStore();
@@ -133,9 +133,9 @@ export function SettingsPage() {
       <div className="mb-6"><PageTitle title="Settings" /></div>
       <section className="space-y-5"><h2 className={H}>Your studio</h2>
         <TextField label="Business name" {...text('name')} /><TextField label="Headline" hint="The big line on your home page." maxLength={70} {...text('tagline')} /><TextArea label="About" rows={3} value={s.about} onChange={(e) => set({ about: e.target.value })} />
-        <div className="grid gap-5 sm:grid-cols-2"><TextField label="Phone" type="tel" {...text('phone')} /><TextField label="Email" type="email" {...text('email')} /><TextField label="Instagram" placeholder="@yourname" {...text('instagram')} /><TextField label="WhatsApp" type="tel" placeholder="+1 555 010 0199" hint="With country code. Adds “send a photo” links to your site." {...text('whatsapp')} /><TextField label="Area" hint="Public, such as a neighborhood or city." {...text('area')} /></div>
+        <div className="grid gap-5 sm:grid-cols-2"><TextField label="Phone" type="tel" {...text('phone')} /><TextField label="Email" type="email" {...text('email')} /><TextField label="Instagram" placeholder="@yourname" {...text('instagram')} /><TextField label="WhatsApp" type="tel" placeholder="+36 …" hint="With country code. Adds “send a photo” links to your site." {...text('whatsapp')} /><TextField label="Area" hint="Public, such as a neighborhood or city." {...text('area')} /></div>
         <TextField label="Full address" hint="Clients see this only after you confirm their booking." autoComplete="street-address" {...text('address')} />
-        <div className="grid gap-5 sm:grid-cols-2"><Select label="Currency" value={s.currency} onChange={(e) => set({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c} ({money(100, c)})</option>)}</Select><Select label="Time zone" value={s.timeZone} onChange={(e) => set({ timeZone: e.target.value })}>{[...new Set([s.timeZone, ...zones])].map((z) => <option key={z} value={z}>{z.replaceAll('_', ' ')}</option>)}</Select></div>
+        <div className="grid gap-5 sm:grid-cols-2"><Select label="Currency" value={s.currency} onChange={(e) => set({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c} ({money(1000, c)})</option>)}</Select><Select label="Time zone" value={s.timeZone} onChange={(e) => set({ timeZone: e.target.value })}>{[...new Set([s.timeZone, ...zones])].map((z) => <option key={z} value={z}>{z.replaceAll('_', ' ')}</option>)}</Select></div>
       </section>
       <section className="space-y-5"><h2 className={H}>Bookings and deposits</h2>
         <Toggle label="Confirm bookings automatically" hint="When off, you approve each request yourself." checked={s.autoConfirm} onChange={(autoConfirm) => set({ autoConfirm })} />

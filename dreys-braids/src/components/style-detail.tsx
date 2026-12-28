@@ -48,7 +48,7 @@ function Detail({ style }: { style: Style }) {
         <Link href={category ? `/styles?category=${category.slug}` : '/styles'} className="flex min-h-11 items-center gap-1 font-medium text-soft hover:text-ink"><ChevronLeft size={18} />{category?.name ?? 'Styles'}</Link>
         <IconButton label="Share this style" onClick={() => shareLink(style.name, window.location.href)}><Share2 size={19} /></IconButton>
       </div>
-      <div className="mt-2 grid gap-8 md:grid-cols-2 lg:gap-14">
+      <div className="mt-2 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-14">
         <div className="md:sticky md:top-20 md:self-start">
           <div className="aspect-square overflow-hidden rounded-3xl bg-mist md:aspect-[4/5] md:max-h-[calc(100dvh-7rem)] md:w-full"><StyleImage style={style} photo={photo} tone={sel.color} className="size-full" /></div>
           {style.photos.length > 1 && (
@@ -66,7 +66,7 @@ function Detail({ style }: { style: Style }) {
           <div className="mt-8 rounded-3xl bg-mist p-5 sm:p-6">
             <div className="flex items-end justify-between gap-4">
               <div><p className="font-display text-4xl font-bold tabular-nums">{money(q.price, settings.currency)}</p><p className="mt-1 text-soft">About {duration(q.minutes)}{deposit > 0 && `, ${money(deposit, settings.currency)} deposit`}</p></div>
-              <ButtonLink href={href} size="lg" className="hidden md:inline-flex">Choose a time</ButtonLink>
+              <ButtonLink href={href} size="lg" className="max-md:hidden">Choose a time</ButtonLink>
             </div>
             {openings.length > 0 && (
               <div className="mt-5 border-t border-ink/10 pt-4">

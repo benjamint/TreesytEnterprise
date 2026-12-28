@@ -32,7 +32,7 @@ function Choice({ legend, name, list, value, onPick }: { legend: string; name: s
   if (!list.length) return null;
   const base = Math.min(...list.map((o) => o.price));
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-2.5 font-semibold">{legend}</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
         {list.map((o) => (
@@ -54,18 +54,18 @@ export function StyleOptions({ style, sel, onChange }: { style: Style; sel: Sele
     <div className="space-y-7">
       <Choice legend="Size" name="size" list={style.sizes} value={sel.sizeId} onPick={(sizeId) => onChange({ ...sel, sizeId })} />
       <Choice legend="Length" name="length" list={style.lengths} value={sel.lengthId} onPick={(lengthId) => onChange({ ...sel, lengthId })} />
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-2.5 font-semibold">Hair color: <span className="font-normal text-soft">{HAIR[sel.color].name} ({sel.color})</span></legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1 sm:gap-2">
           {HAIR_CODES.map((code) => ({ code, h: HAIR[code] })).map(({ code, h }) => (
-            <label key={code} title={`${h.name} (${code})`} className="relative size-11 cursor-pointer rounded-full border-4 border-paper ring-1 ring-ink/20 has-checked:ring-2 has-checked:ring-wine has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-wine" style={{ background: h.base }}>
+            <label key={code} title={`${h.name} (${code})`} className="relative size-10 cursor-pointer rounded-full border-4 border-paper ring-1 ring-ink/20 sm:size-11 has-checked:ring-2 has-checked:ring-wine has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-wine" style={{ background: h.base }}>
               <input type="radio" name="color" className="sr-only" aria-label={`${h.name}, ${code}`} checked={sel.color === code} onChange={() => onChange({ ...sel, color: code })} />
             </label>
           ))}
         </div>
       </fieldset>
       {extras.length > 0 && (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="mb-2.5 font-semibold">Extras</legend>
           <div className="space-y-2">
             {extras.map((a) => {

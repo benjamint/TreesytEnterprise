@@ -13,8 +13,8 @@ export const HAIR: Record<string, { name: string; base: string; light: string; d
 export const HAIR_CODES = ['1B', '2', '4', '30', '350', '27', '613', '99J'] as const;
 
 export function money(n: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2,
+  return new Intl.NumberFormat(currency === 'HUF' ? 'hu-HU' : 'en-GB', {
+    style: 'currency', currency, useGrouping: 'always', currencyDisplay: 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2,
   }).format(n);
 }
 
@@ -23,13 +23,13 @@ export function duration(m: number) {
   return [h && `${h} hr`, (r || !h) && `${r} min`].filter(Boolean).join(' ');
 }
 
+/** 24-hour clock. */
 export function time(m: number) {
-  const h = Math.floor(m / 60) % 24;
-  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
 }
 
 export function day(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) {
-  return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }
 export const longDay = (date: string) => day(date, { weekday: 'long', month: 'long', day: 'numeric' });
 

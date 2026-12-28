@@ -7,6 +7,7 @@ import { download } from '@/lib/browser';
 import { holdsSlot } from '@/lib/engine';
 import { WEEKDAYS, longDay, money, time } from '@/lib/format';
 import { useNow, useOrigin, useStore } from '@/lib/store';
+import { localPath, own, type Lang } from '@/lib/i18n';
 import type { Availability, Settings, Window } from '@/lib/types';
 import { PageTitle } from './studio-shell';
 import { shareLink } from './style-detail';
@@ -92,12 +93,16 @@ export function SharePage() {
   const { settings, styles, categories } = useStore();
   const origin = useOrigin();
   const [path, setPath] = useState('/');
+  const [lang, setLang] = useState<Lang>('hu');
   const [qr, setQr] = useState('');
-  const url = origin + (path === '/' ? '' : path);
+  const full = localPath(lang, path);
+  const url = origin + (full === '/' ? '' : full);
   const live = styles.filter((s) => s.live);
   useEffect(() => { let on = true; void QRCode.toString(url || '-', { type: 'svg', margin: 1, color: { dark: '#21121a', light: '#ffffff' } }).then((s) => { if (on) setQr(s); }); return () => { on = false; }; }, [url]);
   const style = live.find((s) => path === `/styles/${s.slug}`);
-  const caption = `${style ? `${style.name} is open for booking.` : 'My books are open.'} See prices, pick your style and choose a time here: ${url}`;
+  const caption = lang === 'hu'
+    ? `${style ? `Már foglalható: ${own(style, 'name', 'hu')}.` : 'Lehet hozzám időpontot foglalni!'} Nézd meg az árakat, válassz frizurát és időpontot itt: ${url}`
+    : `${style ? `${style.name} is open for booking.` : 'My books are open.'} See prices, pick your style and choose a time here: ${url}`;
   const copy = async (text: string, msg: string) => { try { await navigator.clipboard.writeText(text); toast.success(msg); } catch { toast.error('Could not copy. Select the text and copy it instead.'); } };
   return (
     <div className="max-w-4xl">
@@ -109,9 +114,10 @@ export function SharePage() {
             <optgroup label="Category">{categories.filter((c) => live.some((s) => s.categoryId === c.id)).map((c) => <option key={c.id} value={`/styles?category=${c.slug}`}>{c.name}</option>)}</optgroup>
             <optgroup label="One style">{live.map((s) => <option key={s.id} value={`/styles/${s.slug}`}>{s.name}</option>)}</optgroup>
           </Select>
+          <Select label="Language" hint="Visitors can switch language on the site. Browsers set to Hungarian open the Hungarian version of either link." value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="hu">Hungarian</option><option value="en">English</option></Select>
           <TextField label="Your link" readOnly value={url} onFocus={(e) => e.target.select()} />
           <div className="flex flex-wrap gap-2"><Button onClick={() => copy(url, 'Link copied')}><Copy size={17} />Copy link</Button><Button variant="secondary" onClick={() => shareLink(settings.name, url)}><Share2 size={17} />Share</Button></div>
-          <div><p className="mb-1.5 text-sm font-semibold">Caption for a post or message</p><p className="break-words rounded-2xl bg-mist p-4">{caption}</p><Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => copy(caption, 'Caption copied')}><Copy size={16} />Copy caption</Button></div>
+          <div><p className="mb-1.5 text-sm font-semibold">Caption for a post or message</p><p lang={lang} className="break-words rounded-2xl bg-mist p-4">{caption}</p><Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => copy(caption, 'Caption copied')}><Copy size={16} />Copy caption</Button></div>
         </div>
         <div><div className="rounded-3xl border p-4" role="img" aria-label={`QR code for ${url}`} dangerouslySetInnerHTML={{ __html: qr }} /><Button variant="secondary" className="mt-3 w-full" disabled={!qr} onClick={() => download('booking-qr.svg', qr, 'image/svg+xml')}><Download size={17} />Download QR code</Button><p className="mt-2 text-sm text-soft">For a mirror, business card or front door.</p></div>
       </div>
@@ -125,6 +131,8 @@ export function SettingsPage() {
   const { settings, saveSettings } = useStore();
   const [s, setS] = useState<Settings>(settings);
   const set = (p: Partial<Settings>) => setS({ ...s, ...p });
+  const setHu = (p: NonNullable<Settings['hu']>) => set({ hu: { ...s.hu, ...p } });
+  const setPolicyHu = (i: number, p: { title?: string; body?: string }) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, hu: { ...x.hu, ...p } } : x)) });
   const text = (k: 'name' | 'tagline' | 'phone' | 'email' | 'instagram' | 'whatsapp' | 'area' | 'address') => ({ value: s[k], onChange: (e: { target: { value: string } }) => set({ [k]: e.target.value }) });
   const zones = Intl.supportedValuesOf('timeZone');
   const H = 'mb-4 text-2xl';
@@ -137,6 +145,10 @@ export function SettingsPage() {
         <TextField label="Full address" hint="Clients see this only after you confirm their booking." autoComplete="street-address" {...text('address')} />
         <div className="grid gap-5 sm:grid-cols-2"><Select label="Currency" value={s.currency} onChange={(e) => set({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c} ({money(1000, c)})</option>)}</Select><Select label="Time zone" value={s.timeZone} onChange={(e) => set({ timeZone: e.target.value })}>{[...new Set([s.timeZone, ...zones])].map((z) => <option key={z} value={z}>{z.replaceAll('_', ' ')}</option>)}</Select></div>
       </section>
+      <section className="space-y-5"><h2 className={H}>In Hungarian</h2>
+        <TextField label="Headline in Hungarian" lang="hu" maxLength={70} value={s.hu?.tagline ?? ''} onChange={(e) => setHu({ tagline: e.target.value })} /><TextArea label="About in Hungarian" lang="hu" rows={3} value={s.hu?.about ?? ''} onChange={(e) => setHu({ about: e.target.value })} />
+        {s.depositType !== 'none' && <TextArea label="How clients pay the deposit, in Hungarian" lang="hu" rows={2} value={s.hu?.depositNote ?? ''} onChange={(e) => setHu({ depositNote: e.target.value })} />}
+      </section>
       <section className="space-y-5"><h2 className={H}>Bookings and deposits</h2>
         <Toggle label="Confirm bookings automatically" hint="When off, you approve each request yourself." checked={s.autoConfirm} onChange={(autoConfirm) => set({ autoConfirm })} />
         <div className="grid gap-5 sm:grid-cols-2"><Select label="Deposit" value={s.depositType} onChange={(e) => set({ depositType: e.target.value as Settings['depositType'] })}><option value="none">No deposit</option><option value="percent">Percentage of the price</option><option value="fixed">Fixed amount</option></Select>{s.depositType !== 'none' && <NumberField label={s.depositType === 'percent' ? 'Percent' : `Amount (${s.currency})`} max={s.depositType === 'percent' ? 100 : undefined} value={s.depositValue} onValue={(n) => set({ depositValue: s.depositType === 'percent' ? Math.min(100, n) : n })} />}</div>
@@ -144,7 +156,7 @@ export function SettingsPage() {
         <NumberField label="Clients can move or cancel online until (hours before)" hint="If you change this, update your policy wording below too." value={s.cancelNoticeHours} onValue={(cancelNoticeHours) => set({ cancelNoticeHours })} />
       </section>
       <section><h2 className={H}>Policies</h2><div className="space-y-6">
-        {s.policies.map((p, i) => <div key={i} className="space-y-3 border-b pb-6"><div className="flex items-end gap-2"><div className="flex-1"><TextField label="Title" value={p.title} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)) })} /></div><IconButton label={`Remove ${p.title || 'policy'}`} onClick={() => set({ policies: s.policies.filter((_, k) => k !== i) })}><Trash2 size={18} /></IconButton></div><TextArea label="Wording" rows={2} value={p.body} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, body: e.target.value } : x)) })} /></div>)}
+        {s.policies.map((p, i) => <div key={i} className="space-y-3 border-b pb-6"><div className="flex items-end gap-2"><div className="flex-1"><TextField label="Title" value={p.title} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)) })} /></div><IconButton label={`Remove ${p.title || 'policy'}`} onClick={() => set({ policies: s.policies.filter((_, k) => k !== i) })}><Trash2 size={18} /></IconButton></div><TextArea label="Wording" rows={2} value={p.body} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, body: e.target.value } : x)) })} /><TextField label="Title in Hungarian" lang="hu" value={p.hu?.title ?? ''} onChange={(e) => setPolicyHu(i, { title: e.target.value })} /><TextArea label="Wording in Hungarian" lang="hu" rows={2} value={p.hu?.body ?? ''} onChange={(e) => setPolicyHu(i, { body: e.target.value })} /></div>)}
         <Button variant="secondary" onClick={() => set({ policies: [...s.policies, { title: '', body: '' }] })}><Plus size={18} />Add policy</Button></div>
       </section>
       <div className="sticky bottom-15 z-20 border-t bg-paper py-4 md:bottom-0"><Button disabled={!s.name.trim() || s === settings} onClick={() => { const clean = { ...s, name: s.name.trim(), policies: s.policies.filter((p) => p.title.trim() && p.body.trim()) }; saveSettings(clean); setS(clean); toast.success('Settings saved'); }}>Save settings</Button></div>

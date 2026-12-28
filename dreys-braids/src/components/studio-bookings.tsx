@@ -61,6 +61,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
             <div><dt>Options</dt><dd>{[b.sizeName, b.lengthName, `${HAIR[b.color].name} (${b.color})`, ...b.addOnNames].filter(Boolean).join(', ')}</dd></div>
             <div><dt>Total</dt><dd>{money(b.price, settings.currency)}{b.deposit > 0 && `, ${money(b.deposit, settings.currency)} deposit`}</dd></div>
             <div><dt>Reference</dt><dd>{b.ref}</dd></div>
+            {b.lang && <div><dt>Booked in</dt><dd>{b.lang === 'hu' ? 'Hungarian' : 'English'}</dd></div>}
             {b.notes && <div className="sm:col-span-2"><dt>Notes</dt><dd className="whitespace-pre-wrap">{b.notes}</dd></div>}
             {b.photo && <div className="sm:col-span-2"><dt className="mb-1">Inspiration</dt><dd><img src={b.photo} alt="Client's inspiration" className="max-h-72 rounded-xl" /></dd></div>}
           </dl>

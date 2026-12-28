@@ -1,5 +1,8 @@
+'use client';
 import { useId, type ReactNode } from 'react';
 import { HAIR } from '@/lib/format';
+import { own } from '@/lib/i18n';
+import { useI18n } from '@/lib/use-i18n';
 import type { HairCode, Pattern, Style } from '@/lib/types';
 
 type Tone = { base: string; light: string; dark: string };
@@ -191,7 +194,9 @@ export function BraidCurtain({ tone, className }: { tone: HairCode; className?: 
 
 /** A real photo when there is one, otherwise the illustration. */
 export function StyleImage({ style, photo = 0, tone, className = '' }: { style: Style; photo?: number; tone?: HairCode; className?: string }) {
+  const { t, lang } = useI18n();
+  const name = own(style, 'name', lang);
   const src = style.photos[photo];
-  if (src) return <img src={src} alt={style.name} className={`object-cover ${className}`} />;
-  return <BraidArt pattern={style.pattern} tone={tone ?? style.tone} label={`Illustration of ${style.name.toLowerCase()}`} className={className} />;
+  if (src) return <img src={src} alt={name} className={`object-cover ${className}`} />;
+  return <BraidArt pattern={style.pattern} tone={tone ?? style.tone} label={t.catalog.art(name)} className={className} />;
 }

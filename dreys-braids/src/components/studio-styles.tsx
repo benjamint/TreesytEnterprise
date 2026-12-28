@@ -69,6 +69,7 @@ function CategoryEditor({ initial, styles, onSave }: { initial: Category[]; styl
         return (
           <div key={c.id} className="grid items-end gap-3 border-b pb-4 sm:grid-cols-[1fr_1.7fr_auto]">
             <TextField label="Name" value={c.name} onChange={(e) => edit(c.id, { name: e.target.value })} /><TextField label="Short description" value={c.blurb} onChange={(e) => edit(c.id, { blurb: e.target.value })} />
+            <div className="sm:col-start-1"><TextField label="Name in Hungarian" lang="hu" value={c.hu?.name ?? ''} onChange={(e) => edit(c.id, { hu: { ...c.hu, name: e.target.value } })} /></div><div><TextField label="Description in Hungarian" lang="hu" value={c.hu?.blurb ?? ''} onChange={(e) => edit(c.id, { hu: { ...c.hu, blurb: e.target.value } })} /></div>
             <Button variant="ghost" disabled={used > 0} title={used ? 'Move its styles to another category first' : undefined} onClick={() => setList(list.filter((x) => x.id !== c.id))}>{used ? `${used} ${used === 1 ? 'style' : 'styles'}` : <><Trash2 size={17} />Remove</>}</Button>
           </div>
         );
@@ -83,8 +84,9 @@ function OptionRows({ list, onChange, currency, noun }: { list: Option[]; onChan
   return (
     <div className="space-y-3">
       {list.map((o, i) => (
-        <div key={o.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-b pb-3 sm:grid-cols-[1.6fr_1fr_1fr_auto]">
+        <div key={o.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-b pb-3 sm:grid-cols-[1.3fr_1.3fr_1fr_1fr_auto]">
           <div className="col-span-3 sm:col-span-1"><TextField label={`${noun} ${i + 1}`} value={o.name} onChange={(e) => edit(o.id, { name: e.target.value })} /></div>
+          <div className="col-span-3 sm:col-span-1"><TextField label="In Hungarian" lang="hu" value={o.hu?.name ?? ''} onChange={(e) => edit(o.id, { hu: { name: e.target.value } })} /></div>
           <NumberField label={`Adds (${currency})`} value={o.price} onValue={(price) => edit(o.id, { price })} /><NumberField label="Adds minutes" step={15} value={o.minutes} onValue={(minutes) => edit(o.id, { minutes })} />
           <IconButton label={`Remove ${o.name || noun}`} className="mb-0.5" onClick={() => onChange(list.filter((x) => x.id !== o.id))}><Trash2 size={18} /></IconButton>
         </div>
@@ -106,8 +108,8 @@ function ExtrasEditor({ initial, onSave }: { initial: Option[]; onSave: (o: Opti
 
 const blank = (categoryId: string, addOnIds: string[]): Style => ({
   id: newId(), slug: '', name: '', categoryId, summary: '', description: '', basePrice: 0, baseMinutes: 180,
-  sizes: [{ id: newId(), name: 'Medium', price: 0, minutes: 0 }], lengths: [{ id: newId(), name: 'Mid-back', price: 0, minutes: 0 }],
-  addOnIds, hairIncluded: true, prep: 'Come with hair washed, fully dry, detangled and free of heavy oils.', photos: [], pattern: 'knotless', tone: '1B', live: true, featured: false,
+  sizes: [{ id: newId(), name: 'Medium', price: 0, minutes: 0, hu: { name: 'Közepes' } }], lengths: [{ id: newId(), name: 'Mid-back', price: 0, minutes: 0, hu: { name: 'Hát közepéig érő' } }],
+  addOnIds, hairIncluded: true, prep: 'Come with hair washed, fully dry, detangled and free of heavy oils.', hu: { prep: 'Mosott, teljesen száraz, kifésült és nehéz olajoktól mentes hajjal gyere.' }, photos: [], pattern: 'knotless', tone: '1B', live: true, featured: false,
 });
 
 export function StyleEditor({ id }: { id: string }) {
@@ -129,6 +131,7 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
   const [asking, setAsking] = useState(false);
   const dirty = s !== initial;
   const set = (p: Partial<Style>) => setS((x) => ({ ...x, ...p }));
+  const setHu = (p: NonNullable<Style['hu']>) => setS((x) => ({ ...x, hu: { ...x.hu, ...p } }));
   const longest = s.baseMinutes + Math.max(0, ...s.sizes.map((o) => o.minutes)) + Math.max(0, ...s.lengths.map((o) => o.minutes));
   const open = longestWindow(availability);
 
@@ -191,6 +194,15 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
           <TextArea label="How to come prepared" rows={3} value={s.prep} onChange={(e) => set({ prep: e.target.value })} />
           <Toggle label="Hair included" hint="Braiding hair is part of the price." checked={s.hairIncluded} onChange={(hairIncluded) => set({ hairIncluded })} />
           {!s.hairIncluded && <TextField label="Hair the client needs to bring" placeholder="5 to 6 packs of pre-stretched hair" hint="Finishes the sentence “You'll need …”" value={s.hairNote ?? ''} onChange={(e) => set({ hairNote: e.target.value })} />}
+        </section>
+        <section className="space-y-5">
+          <h2 className={H}>In Hungarian</h2>
+          <p className="-mt-3 text-soft">Anything left blank shows in English on the Hungarian site.</p>
+          <TextField label="Name in Hungarian" lang="hu" value={s.hu?.name ?? ''} onChange={(e) => setHu({ name: e.target.value })} />
+          <TextField label="Summary in Hungarian" lang="hu" maxLength={120} value={s.hu?.summary ?? ''} onChange={(e) => setHu({ summary: e.target.value })} />
+          <TextArea label="Description in Hungarian" lang="hu" value={s.hu?.description ?? ''} onChange={(e) => setHu({ description: e.target.value })} />
+          <TextArea label="Preparation in Hungarian" lang="hu" rows={3} value={s.hu?.prep ?? ''} onChange={(e) => setHu({ prep: e.target.value })} />
+          {!s.hairIncluded && <TextField label="Hair to bring in Hungarian" lang="hu" placeholder="5–6 csomag póthaj" value={s.hu?.hairNote ?? ''} onChange={(e) => setHu({ hairNote: e.target.value })} />}
         </section>
         <section>
           <h2 className={H}>Price and time</h2>

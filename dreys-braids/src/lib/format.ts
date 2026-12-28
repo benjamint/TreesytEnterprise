@@ -18,9 +18,12 @@ export function money(n: number, currency: string) {
   }).format(n);
 }
 
-export function duration(m: number) {
+type Lang = 'en' | 'hu';
+
+export function duration(m: number, lang: Lang = 'en') {
+  const [hr, min] = lang === 'hu' ? ['óra', 'perc'] : ['hr', 'min'];
   const h = Math.floor(m / 60), r = m % 60;
-  return [h && `${h} hr`, (r || !h) && `${r} min`].filter(Boolean).join(' ');
+  return [h && `${h} ${hr}`, (r || !h) && `${r} ${min}`].filter(Boolean).join(' ');
 }
 
 /** 24-hour clock. */
@@ -28,10 +31,12 @@ export function time(m: number) {
   return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
 }
 
-export function day(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) {
-  return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+export function day(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }, lang: Lang = 'en') {
+  // Hungarian one-letter weekdays are hard to read, so spell them out.
+  if (lang === 'hu' && opts.weekday) opts = { ...opts, weekday: 'long' };
+  return new Intl.DateTimeFormat(lang === 'hu' ? 'hu-HU' : 'en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }
-export const longDay = (date: string) => day(date, { weekday: 'long', month: 'long', day: 'numeric' });
+export const longDay = (date: string, lang: Lang = 'en') => day(date, { weekday: 'long', month: 'long', day: 'numeric' }, lang);
 
 export const STATUS = { pending: 'Request', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show' } as const;
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

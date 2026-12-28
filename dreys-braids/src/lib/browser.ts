@@ -28,7 +28,7 @@ export function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function icsFor(b: Booking, s: Settings) {
+export function icsFor(b: Booking, s: Settings, title: string) {
   const stamp = (m: number) => {
     const d = new Date(Date.parse(`${b.date}T00:00:00Z`) + m * 60_000);
     return d.toISOString().replace(/[-:]/g, '').slice(0, 15);
@@ -38,7 +38,7 @@ export function icsFor(b: Booking, s: Settings) {
     'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${esc(s.name)}//Booking//EN`, 'BEGIN:VEVENT', `UID:${b.id}`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART;TZID=${s.timeZone}:${stamp(b.start)}`, `DTEND;TZID=${s.timeZone}:${stamp(b.start + b.minutes)}`,
-    `SUMMARY:${esc(`${b.styleName} at ${s.name}`)}`, `DESCRIPTION:${esc(`Booking ${b.ref}`)}`,
+    `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(b.ref)}`,
     ...(b.status === 'confirmed' && s.address ? [`LOCATION:${esc(s.address)}`] : []), 'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
 }

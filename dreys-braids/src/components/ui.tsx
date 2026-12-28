@@ -2,7 +2,7 @@
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { STATUS } from '@/lib/format';
+import { useI18n } from '@/lib/use-i18n';
 import type { BookingStatus } from '@/lib/types';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -65,11 +65,13 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
 }
 
 export function StatusTag({ status }: { status: BookingStatus }) {
+  const { t } = useI18n();
   const c = { pending: 'bg-honey-pale text-[#6b4300]', confirmed: 'bg-leaf-pale text-leaf', completed: 'bg-mist text-soft', cancelled: 'bg-mist text-soft line-through', no_show: 'bg-blush text-wine' }[status];
-  return <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold', c)}>{STATUS[status]}</span>;
+  return <span className={cx('inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold', c)}>{t.status[status]}</span>;
 }
 
 export function Dialog({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -84,7 +86,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
         <div className="p-5 sm:p-7">
           <div className="mb-4 flex items-start justify-between gap-4">
             <h2 id={id} className="text-2xl">{title}</h2>
-            <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1.5"><X size={20} /></IconButton>
+            <IconButton label={t.common.close} onClick={onClose} className="-mr-2 -mt-1.5"><X size={20} /></IconButton>
           </div>
           {children}
         </div>
@@ -96,4 +98,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="rounded-3xl bg-mist px-6 py-14 text-center"><h3 className="text-xl">{title}</h3>{children && <div className="mx-auto mt-2 max-w-md text-soft">{children}</div>}</div>;
 }
-export const Loading = () => <div className="wrap py-24 text-soft" role="status">Loading…</div>;
+export function Loading() {
+  const { t } = useI18n();
+  return <div className="wrap py-24 text-soft" role="status">{t.common.loading}</div>;
+}

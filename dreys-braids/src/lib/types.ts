@@ -1,10 +1,13 @@
 export type Pattern = 'box' | 'knotless' | 'cornrows' | 'fulani' | 'twists' | 'locs' | 'boho' | 'beads';
 export type HairCode = '1B' | '2' | '4' | '30' | '27' | '350' | '99J' | '613';
 
-/** A choice that adds to the style's starting price and time. */
-export type Option = { id: string; name: string; price: number; minutes: number };
+/** Hungarian versions of the owner's own text. Anything left blank shows in English. */
+type Hu<K extends string> = { hu?: { [P in K]?: string } };
 
-export type Category = { id: string; slug: string; name: string; blurb: string };
+/** A choice that adds to the style's starting price and time. */
+export type Option = { id: string; name: string; price: number; minutes: number } & Hu<'name'>;
+
+export type Category = { id: string; slug: string; name: string; blurb: string } & Hu<'name' | 'blurb'>;
 
 export type Style = {
   id: string;
@@ -30,7 +33,7 @@ export type Style = {
   tone: HairCode;
   live: boolean;
   featured: boolean;
-};
+} & Hu<'name' | 'summary' | 'description' | 'prep' | 'hairNote'>;
 
 /** Minutes from midnight, in the studio's own time zone. */
 export type Window = { start: number; end: number };
@@ -76,6 +79,9 @@ export type Booking = {
   status: BookingStatus;
   createdAt: string;
   sample?: boolean;
+  /** The language the client booked in, for messages to them. */
+  lang?: 'en' | 'hu';
+  hu?: { styleName: string; sizeName: string; lengthName: string; addOnNames: string[] };
 };
 
 export type Settings = {
@@ -98,7 +104,7 @@ export type Settings = {
   depositNote: string;
   autoConfirm: boolean;
   cancelNoticeHours: number;
-  policies: { title: string; body: string }[];
-};
+  policies: ({ title: string; body: string } & Hu<'title' | 'body'>)[];
+} & Hu<'tagline' | 'about' | 'depositNote'>;
 
 export type Selection = { sizeId: string; lengthId: string; addOnIds: string[]; color: HairCode };

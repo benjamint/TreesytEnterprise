@@ -34,6 +34,10 @@ type State = {
   clearSamples: () => void;
 };
 
+/** Gives sample items saved before Hungarian existed their translation, unless they were renamed. */
+const withHu = <T extends { id: string; name: string; hu?: unknown }>(list: T[], seed: T[]): T[] =>
+  list.map((x) => (x.hu ? x : { ...x, hu: seed.find((y) => y.id === x.id && y.name === x.name)?.hu }));
+
 let warned = false;
 const storage = {
   getItem: (k: string) => localStorage.getItem(k),
@@ -116,7 +120,17 @@ export const useStore = create<State>()(
       // Settings added in later releases fall back to their defaults.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State>;
-        return { ...current, ...s, settings: { ...current.settings, ...s.settings } };
+        const settings = { ...current.settings, ...s.settings };
+        return {
+          ...current, ...s,
+          settings: { ...settings, policies: settings.policies.map((p) => ({ hu: seedSettings.policies.find((x) => x.title === p.title && x.body === p.body)?.hu, ...p })) },
+          categories: withHu(s.categories ?? current.categories, seedCategories),
+          addOns: withHu(s.addOns ?? current.addOns, seedAddOns),
+          styles: withHu(s.styles ?? current.styles, seedStyles).map((x) => {
+            const seed = seedStyles.find((y) => y.id === x.id);
+            return seed ? { ...x, sizes: withHu(x.sizes, seed.sizes), lengths: withHu(x.lengths, seed.lengths) } : x;
+          }),
+        };
       },
       storage: createJSONStorage(() => storage), skipHydration: true },
   ),

@@ -2,12 +2,12 @@
 
 A style catalog and booking site for one braider, plus the studio where she runs it. Self-contained: it shares nothing with the rest of this repository and can be moved to its own.
 
-Next.js, TypeScript, Tailwind. **Front end only for now:** all data, including bookings, lives in the visitor's own browser, and `/studio` has no login. Don't take real bookings until Supabase is connected.
+Next.js, TypeScript, Tailwind, Supabase. Visitors book without an account; `/studio` needs the owner's login.
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000, studio at /studio
-npm run test     # booking engine
+npm run test     # booking engine; add TEST_DATABASE_URL (an empty throwaway Postgres) to test the database too
 npm run lint && npm run build
 ```
 
@@ -18,18 +18,23 @@ On Vercel, set the project's root directory to `dreys-braids`.
 | Path | What |
 |---|---|
 | `src/lib/engine.ts` | Prices, durations and free start times. Pure functions, tested. |
-| `src/lib/store.ts` | The only place data is read or written. Each action becomes a Supabase call. |
+| `supabase/migrations` | Tables, access rules and the functions visitors may call. The database works out prices, deposits and free times itself, one booking at a time, so double booking is impossible. |
+| `src/lib/api.ts` | Everything a visitor can read or do. |
+| `src/lib/store.tsx` | What the screens read, refreshed once a minute. |
+| `src/lib/studio-store.tsx` | The owner's login, data and changes. |
 | `src/lib/i18n.ts` | Interface text in English and Hungarian. The owner's own text carries a `hu` version, edited in the studio; blanks fall back to English. |
 | `src/proxy.ts` | English at `/…`, Hungarian at `/hu/…`; Hungarian browsers start in Hungarian. |
-| `src/lib/seed.ts` | Sample menu, hours and policies. Prices are placeholders. |
+| `src/lib/seed.ts` | The sample menu the database started with. `supabase/seed.sql` is written from it. |
 | `src/components/braid-art.tsx` | Illustrations drawn in code, shown until a style has photos. |
 
-## For the back end
+## Supabase
 
-- Bookings must be created on the server, re-pricing from the catalog and checking the slot there. An exclusion constraint should make double booking impossible; `addBooking` only guards one browser.
-- Row-level security: the public reads live styles, settings (without the address) and free times, never other clients' bookings. Clients open their own booking by its reference.
-- Reminders should go out in `booking.lang`, the language the client booked in.
-- Still to come: studio login, photo storage, deposits, email or text reminders, and link previews for new styles (they read the sample catalog today).
+- Project `nhavjanihlojmdhtgasr`. To use another, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key), then run the migration and `seed.sql`.
+- The owner is whoever is listed in `private.owners`. Add the account under Authentication, then: `insert into private.owners select id from auth.users where email = '…';`
+- Turn off "Allow new users to sign up", and set the Site URL to the live address so password emails link to `/studio`.
+- Supabase's built-in email only reaches members of its own organization. Password resets for anyone else, and any client email, need an SMTP provider.
+- Clients open their booking by its reference. The studio's address is sent only while a booking is confirmed. Inspiration photos are private to the owner.
+- Still to come: online deposits, and email or text reminders (send them in `bookings.lang`).
 
 ## Sample photos
 

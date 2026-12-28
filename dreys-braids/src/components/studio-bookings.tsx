@@ -81,7 +81,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
   const gone = b.status === 'cancelled' && bookings.some((x) => holdsSlot(x) && overlaps(b, x));
   const help = pending ? (started ? 'This time has already passed. Say how it went, or decline to clear the request.' : `${who} is waiting for your answer. ${mail ? `Confirming sends an email with the time${settings.address ? ' and your address' : ''}.` : tell}`)
     : b.status === 'confirmed' ? (started ? 'When the appointment is over, mark how it went.' : mail ? 'If you move or cancel this, the client gets an email.' : `If you move or cancel this, tell ${who} yourself. There’s no email to write to.`)
-      : b.status === 'cancelled' ? (started ? '' : gone ? 'Another booking has this time now, so this one can’t be put back.' : 'Cancelled by mistake? You can put it back.')
+      : b.erasedAt ? 'This client’s details were deleted.' : b.status === 'cancelled' ? (started ? '' : gone ? 'Another booking has this time now, so this one can’t be put back.' : 'Cancelled by mistake? You can put it back.')
         : 'Pressed the wrong one? You can change it.';
   return (
     <Dialog open wide onClose={onClose} title={step === 'move' ? 'Move appointment' : step === 'cancel' ? (pending ? 'Decline this request?' : 'Cancel this booking?') : who}>
@@ -124,7 +124,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
             {b.client.phone && <a href={`tel:${b.client.phone.replace(/[^+\d]/g, '')}`} className={LINK}><Phone size={17} className="shrink-0" />{b.client.phone}</a>}
             {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={LINK}><MessageCircle size={17} className="shrink-0" />WhatsApp</a>}
             {mail && <a href={`mailto:${b.client.email}`} className={LINK}><Mail size={17} className="shrink-0" /><span className="truncate">{b.client.email}</span></a>}
-            {!b.client.phone && !mail && <p className="py-2 text-soft">No phone or email was given.</p>}
+            {!b.client.phone && !mail && <p className="py-2 text-soft">{b.erasedAt ? 'The contact details were deleted.' : 'No phone or email was given.'}</p>}
           </div>
           {b.status === 'confirmed' && !started && b.deposit > 0 && (wa || mail) && (
             <div className="mt-4 rounded-2xl bg-mist p-4"><p className="font-semibold">Deposit: {deposit}</p><p className="mt-0.5 text-sm text-soft">The site doesn&apos;t take payments. Send your payment details; the message is started for you.</p>
@@ -139,7 +139,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
             {holdsSlot(b) && started && <><Button onClick={() => update('completed')}>Completed</Button><Button variant="secondary" onClick={() => update('no_show')}>Didn&apos;t show up</Button></>}
             {b.status === 'completed' && <Button variant="secondary" onClick={() => update('no_show')}>Change to no-show</Button>}
             {b.status === 'no_show' && <Button variant="secondary" onClick={() => update('completed')}>Change to completed</Button>}
-            {b.status === 'cancelled' && !started && !gone && <Button variant="secondary" onClick={() => update('confirmed')}>Put back and confirm</Button>}
+            {b.status === 'cancelled' && !started && !gone && !b.erasedAt && <Button variant="secondary" onClick={() => update('confirmed')}>Put back and confirm</Button>}
             {holdsSlot(b) && <><Button variant="secondary" onClick={() => setStep('move')}>Move</Button><Button variant="danger" onClick={() => setStep('cancel')}>{pending ? 'Decline' : 'Cancel booking'}</Button></>}
           </div>
           </div>

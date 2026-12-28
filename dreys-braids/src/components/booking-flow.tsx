@@ -159,6 +159,7 @@ function Steps({ style }: { style: Style }) {
                     <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) try { setPhoto(await readPhoto(f, 800)); } catch { toast.error(t.book.photoFailed); } }} />
                   </label>
                 )}
+                <p className="mt-1.5 text-sm text-soft">{t.book.photoHint}</p>
               </div>
               <div className="rounded-2xl bg-mist p-5">
                 <ul className="space-y-3 text-[15px]">{settings.policies.map((p) => <li key={p.title}><strong>{own(p, 'title', lang)}.</strong> <span className="text-soft">{own(p, 'body', lang)}</span></li>)}</ul>
@@ -167,6 +168,7 @@ function Steps({ style }: { style: Style }) {
                 </label>
                 {err('agreed') && <p id="agree-err" className="mt-2 text-sm font-medium text-alert">{errors.agreed}</p>}
               </div>
+              <p className="text-sm text-soft">{t.book.privacy} <a href={href('/privacy')} target="_blank" rel="noreferrer" className="font-semibold text-wine underline underline-offset-4">{t.meta.privacy.toLowerCase()}</a>.</p>
               <button type="submit" className="sr-only" tabIndex={-1} aria-hidden>{t.book.request}</button>
             </form>
           )}

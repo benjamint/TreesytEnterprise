@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { privacyReady } from '@/lib/privacy';
 import type { Booking, Settings } from '@/lib/types';
 import { Button, cx } from './ui';
 
@@ -77,6 +78,7 @@ export const missingSetup = (s: Settings, anyLive: boolean) => [
   !anyLive && { href: '/studio/styles', title: 'Put a style on your site', text: 'Nobody can book until at least one style is showing.' },
   !s.address.trim() && { href: '/studio/settings#studio', title: 'Add your address', text: 'Clients get it once you confirm. Without it they won’t know where to go.' },
   !s.phone.trim() && !s.whatsapp.trim() && !s.email.trim() && { href: '/studio/settings#studio', title: 'Add a phone, WhatsApp or email', text: 'So clients can reach you with a question.' },
+  !privacyReady(s) && { href: '/studio/settings/privacy', title: 'Finish your privacy notice', text: 'EU law asks for your name, a postal address and an email address.' },
 ].filter((x) => !!x);
 
 export const overlaps = (b: Booking, x: Booking) => x.id !== b.id && x.date === b.date && x.start < b.start + b.minutes && x.start + x.minutes > b.start;

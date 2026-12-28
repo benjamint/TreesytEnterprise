@@ -27,7 +27,7 @@ const book = (o: Args = {}) => JSON.parse(as('anon', bookSql(o))) as Booking & {
 
 describe.runIf(url)('database', () => {
   beforeAll(() => {
-    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'migrations/20261228140000_emails.sql', 'migrations/20261228160000_manual_bookings.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'migrations/20261228140000_emails.sql', 'migrations/20261228160000_manual_bookings.sql', 'migrations/20261228170000_privacy.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
     sql(`insert into auth.users values ('${OWNER}', 'owner@example.com'), ('${STRANGER}', 'stranger@example.com'); insert into private.owners values ('${OWNER}');
       create or replace function private.studio_now() returns timestamp language sql stable as $$ select timestamp '2027-01-02 10:00' $$;
       update public.studio set settings = settings || '{"address": "Secret street 1"}', availability = jsonb_set(availability, '{overrides}', '[{"date": "2027-02-02", "windows": [], "note": "Private reason"}]');
@@ -143,6 +143,35 @@ describe.runIf(url)('database', () => {
     expect(sql('select start, status from public.bookings')).toBe('540|pending');
   });
 
+  it('lets the owner delete a client, but not before an appointment', () => {
+    reset();
+    const b = withEmail(), erase = `select public.erase_clients('{${b.id}}')`;
+    expect(b.client).toEqual({ name: '', phone: '', email: '' });
+    expect(fails(() => as('anon', erase))).toMatch(/permission denied/);
+    expect(fails(() => as('authenticated', erase, STRANGER))).toMatch(/not allowed/);
+    expect(fails(() => as('authenticated', erase, OWNER))).toMatch(/upcoming/);
+    as('authenticated', `update public.bookings set status = 'cancelled', notes = 'Private'`, OWNER);
+    as('authenticated', erase, OWNER);
+    expect(sql(`select client_name, client_phone, client_email, notes, price > 0, ref <> '${b.ref}', erased_at is not null from public.bookings`)).toBe('Deleted client||||t|t|t');
+    expect(sql('select count(*) from private.emails')).toBe('0');
+    expect(as('anon', `select public.get_booking('${b.ref}')`)).toBe('');
+  });
+
+  it('deletes old details and photos every night, and nothing newer', () => {
+    reset(); sql('delete from storage.objects');
+    const add = (ref: string, date: string) => sql(`insert into public.bookings (ref, style_name, color, price, deposit, minutes, date, start, client_name, client_phone, client_email, photo, status) values ('${ref}', 'x', '4', 1, 0, 60, '${date}', 600, '${ref}', '1', '', '${ref}.jpg', 'completed')`);
+    add('OLD', '2026-01-01'); add('EDGE', '2026-01-02'); add('PHOTO', '2026-12-02'); add('NEW', '2026-12-03');
+    sql(`insert into storage.objects (bucket_id, name, created_at) select 'inspiration', n || '.jpg', now() - interval '2 days' from unnest('{OLD,EDGE,PHOTO,NEW,LOST}'::text[]) n; insert into storage.objects (bucket_id, name) values ('inspiration', 'JUSTNOW.jpg'), ('styles', 'cover.jpg')`);
+    sql('select private.tidy()');
+    expect(sql('select client_name, photo is null from public.bookings order by date')).toBe('Deleted client|t\nEDGE|t\nPHOTO|t\nNEW|f');
+    expect(sql('select stale_photos from public.stale_photos() order by 1').split('\n')).toEqual(['EDGE.jpg', 'LOST.jpg', 'OLD.jpg', 'PHOTO.jpg']);
+    for (const r of ['anon', 'authenticated'] as const) expect(fails(() => as(r, 'select public.stale_photos()', OWNER))).toMatch(/permission denied/);
+    sql(`update public.studio set settings = settings || '{"privacy": {"keepMonths": 6}}'`); add('SEVEN', '2026-06-01');
+    sql('select private.tidy()');
+    expect(sql(`select client_name from public.bookings where date = '2026-06-01'`)).toBe('Deleted client');
+    sql(`update public.studio set settings = settings - 'privacy'; delete from storage.objects`);
+  });
+
   it('guards photos', () => {
     const add = (bucket: string, name: string) => `insert into storage.objects (bucket_id, name) values ('${bucket}', '${name}')`;
     as('anon', add('inspiration', `${OWNER}.jpg`));
@@ -247,6 +276,7 @@ describe('email wording', () => {
     for (const kind of ['received', 'confirmed', 'moved', 'reminder', 'cancelled'] as Kind[]) for (const lang of ['en', 'hu'] as const) {
       const m = render({ ...base, kind, lang, status: kind === 'cancelled' ? 'cancelled' : kind === 'received' ? 'pending' : 'confirmed' }, 'https://x.hu');
       expect(m.html).toContain(`https://x.hu${lang === 'hu' ? '/hu' : ''}/${kind === 'cancelled' ? 'styles' : 'booking/ABCD2345'}"`);
+      expect(m.text).toContain(`https://x.hu${lang === 'hu' ? '/hu' : ''}/privacy`);
       expect(m.subject + m.text).not.toMatch(/undefined|null/);
     }
     expect(render(base, '').text).toMatch(/Thursday 7 January, 8:00[\s\S]*91\s500\sFt[\s\S]*22\s900\sFt[\s\S]*until 48 hours/);

@@ -95,6 +95,7 @@ export function SiteFooter() {
         <div className="flex flex-col items-start [&>a]:flex [&>a]:min-h-10 [&>a]:items-center [&>a]:underline-offset-4 hover:[&>a]:underline">
           <Link href={to('/styles')}>{t.meta.styles}</Link>
           <Link href={to('/policies')}>{t.nav.policies}</Link>
+          <Link href={to('/privacy')}>{t.meta.privacy}</Link>
           <Link href={to('/booking')}>{t.booking.find}</Link>
           {s.phone && <a href={`tel:${s.phone.replace(/[^+\d]/g, '')}`}>{s.phone}</a>}
           {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}

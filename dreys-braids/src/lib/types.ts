@@ -80,6 +80,8 @@ export type Booking = {
   photo: string | null;
   status: BookingStatus;
   createdAt: string;
+  /** When the client's details were deleted. */
+  erasedAt?: string;
   /** The language the client booked in, for messages to them. */
   lang?: 'en' | 'hu';
   hu?: { styleName: string; sizeName: string; lengthName: string; addOnNames: string[] };
@@ -112,6 +114,8 @@ export type Settings = {
   cancelNoticeHours: number;
   /** The owner's own wording for search results; blank means automatic. `google` is the Search Console code. */
   seo?: { title?: string; text?: string; google?: string; hu?: { title?: string; text?: string } };
+  /** Shown in the public privacy notice. `address` here is public, unlike the studio address above. */
+  privacy?: { name?: string; taxId?: string; address?: string; email?: string; keepMonths?: number };
   policies: ({ title: string; body: string } & Hu<'title' | 'body'>)[];
 } & Hu<'tagline' | 'about' | 'depositNote'>;
 

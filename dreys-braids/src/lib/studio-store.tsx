@@ -24,6 +24,8 @@ export type StudioState = State & {
   moveStyle: (id: string, by: -1 | 1) => Promise<void>;
   /** False when the time is no longer free. */
   moveBooking: (id: string, date: string, start: number) => Promise<boolean>;
+  /** Removes the person from these bookings, photos included. */
+  eraseClients: (list: Booking[]) => Promise<void>;
   setStatus: (id: string, status: BookingStatus) => Promise<void>;
   /** Adds a confirmed booking and returns its id, or null when the time is taken. */
   addBooking: (b: NewBooking) => Promise<string | null>;
@@ -164,6 +166,13 @@ const createStudio = () => createStore<StudioState>()((write, get) => {
   deleteBooking: async (id) => {
     await ok(db.from('bookings').delete().eq('id', id).select('id').single());
     set((s) => { const bookings = s.bookings.filter((b) => b.id !== id); return { bookings, taken: bookings }; });
+  },
+  eraseClients: async (list) => {
+    await ok(db.rpc('erase_clients', { booking_ids: list.map((b) => b.id) }).select());
+    // If this fails, the nightly clean-up deletes them.
+    const photos = list.flatMap((b) => b.photo ?? []);
+    if (photos.length) await db.storage.from('inspiration').remove(photos).catch(() => {});
+    await get().refresh().catch(() => {});
   },
   setStatus: async (id, status) => {
     await ok(db.from('bookings').update({ status }).eq('id', id).select('id').single());

@@ -14,7 +14,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const en = {
   meta: {
     home: 'hair braiding, prices and booking', bookOnline: 'Book online.', homeText: 'Browse braiding styles, see the full price and time, and book your appointment online.',
-    styles: 'Styles and prices', book: 'Book', find: 'Find my booking', booking: 'Your booking', policies: 'Policies',
+    styles: 'Styles and prices', book: 'Book', find: 'Find my booking', booking: 'Your booking', policies: 'Policies', privacy: 'Privacy notice',
   },
   common: { failed: "That didn't go through. Check your connection and try again.", offline: "We can't load this right now", retry: 'Try again', loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
   nav: { main: 'Main', styles: 'Styles', policies: 'Policies', booking: 'My booking', book: 'Book', open: 'Open menu', close: 'Close menu', switchTo: 'Magyar', studio: 'Studio', hours: 'Hours', closed: 'Closed' },
@@ -54,7 +54,7 @@ const en = {
     which: 'Which style would you like?', gone: "That style isn't available any more. Here is what is on the menu.", empty: 'No styles yet', emptyText: 'Please check back soon.',
     stepsLabel: 'Booking steps', steps: ['Style', 'Time', 'Your details'], when: 'When suits you?', details: 'Your details', other: 'Choose a different style', continue: 'Continue', bookIt: 'Book appointment', request: 'Request appointment',
     lost: 'Your time is no longer free.', another: 'Choose another time', taken: 'That time was just taken. Please choose another.',
-    name: 'Full name', phone: 'Phone', email: 'Email', notes: 'Anything Drey should know? (optional)', notesHint: 'Scalp sensitivity, allergies, or details about the look you want.', photo: 'Inspiration photo (optional)', addPhoto: 'Add a photo', photoAlt: 'Your inspiration', photoFailed: 'That photo could not be opened. Try a JPG or PNG.',
+    name: 'Full name', phone: 'Phone', email: 'Email', notes: 'Anything Drey should know? (optional)', notesHint: 'Details about the look you want. Please keep allergies and other health matters for when we meet.', privacy: 'We use your details only for your appointment and delete them afterwards. Read our', photoHint: 'We delete it 30 days after your appointment.', photo: 'Inspiration photo (optional)', addPhoto: 'Add a photo', photoAlt: 'Your inspiration', photoFailed: 'That photo could not be opened. Try a JPG or PNG.',
     agree: 'I accept the studio policies', errName: 'Enter your name.', errPhone: 'Enter a phone number we can reach you on.', errEmail: 'Enter an email address, like name@example.com.', errAgree: 'Please read and accept the policies to continue.',
     summary: 'Your appointment', time: 'Time in the chair', whenLabel: 'When', total: 'Total', deposit: 'Deposit',
   },
@@ -74,7 +74,7 @@ const en = {
 const hu: typeof en = {
   meta: {
     home: 'hajfonás, árak és időpontfoglalás', bookOnline: 'Foglalj online.', homeText: 'Nézd meg a fonott frizurákat a teljes árral és időtartammal, és foglalj időpontot online.',
-    styles: 'Frizurák és árak', book: 'Foglalás', find: 'Foglalásom keresése', booking: 'A foglalásod', policies: 'Szabályzat',
+    styles: 'Frizurák és árak', book: 'Foglalás', find: 'Foglalásom keresése', booking: 'A foglalásod', policies: 'Szabályzat', privacy: 'Adatkezelési tájékoztató',
   },
   common: { failed: 'Ez most nem sikerült. Ellenőrizd az internetkapcsolatot, és próbáld újra.', offline: 'Ez most nem tölthető be', retry: 'Újra', loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },
   nav: { main: 'Főmenü', styles: 'Frizurák', policies: 'Szabályzat', booking: 'Foglalásom', book: 'Foglalás', open: 'Menü megnyitása', close: 'Menü bezárása', switchTo: 'English', studio: 'Stúdió', hours: 'Nyitvatartás', closed: 'Zárva' },
@@ -114,7 +114,7 @@ const hu: typeof en = {
     which: 'Melyik frizurát szeretnéd?', gone: 'Ez a frizura már nem elérhető. Ezek közül választhatsz.', empty: 'Még nincsenek frizurák', emptyText: 'Nézz vissza hamarosan.',
     stepsLabel: 'A foglalás lépései', steps: ['Frizura', 'Időpont', 'Adataid'], when: 'Mikor lenne jó?', details: 'Adataid', other: 'Másik frizurát választok', continue: 'Tovább', bookIt: 'Lefoglalom', request: 'Időpontot kérek',
     lost: 'Ez az időpont már nem szabad.', another: 'Másik időpont választása', taken: 'Ezt az időpontot épp most foglalták le. Válassz egy másikat.',
-    name: 'Teljes név', phone: 'Telefonszám', email: 'E-mail-cím', notes: 'Mit érdemes tudnia Drey-nek? (nem kötelező)', notesHint: 'Érzékeny fejbőr, allergia vagy részletek az elképzelt frizuráról.', photo: 'Inspirációs fotó (nem kötelező)', addPhoto: 'Fotó hozzáadása', photoAlt: 'Az inspirációd', photoFailed: 'Ezt a fotót nem sikerült megnyitni. Próbáld JPG vagy PNG formátumban.',
+    name: 'Teljes név', phone: 'Telefonszám', email: 'E-mail-cím', notes: 'Mit érdemes tudnia Drey-nek? (nem kötelező)', notesHint: 'Részletek az elképzelt frizuráról. Az allergiát és más egészségügyi dolgokat kérjük, személyesen mondd el.', privacy: 'Az adataidat csak az időpontodhoz használjuk, utána töröljük. Részletek:', photoHint: 'Az időpont után 30 nappal töröljük.', photo: 'Inspirációs fotó (nem kötelező)', addPhoto: 'Fotó hozzáadása', photoAlt: 'Az inspirációd', photoFailed: 'Ezt a fotót nem sikerült megnyitni. Próbáld JPG vagy PNG formátumban.',
     agree: 'Elfogadom a stúdió szabályzatát', errName: 'Add meg a neved.', errPhone: 'Adj meg egy telefonszámot, amin elérünk.', errEmail: 'Adj meg egy e-mail-címet, például nev@example.com.', errAgree: 'A folytatáshoz olvasd el és fogadd el a szabályzatot.',
     summary: 'Az időpontod', time: 'Időtartam', whenLabel: 'Időpont', total: 'Összesen', deposit: 'Foglaló',
   },

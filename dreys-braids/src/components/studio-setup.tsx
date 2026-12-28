@@ -1,5 +1,5 @@
 'use client';
-import { Copy, Download, Plus, Search, Share2, Trash2 } from 'lucide-react';
+import { ChevronRight, Copy, Download, Plus, Search, Share2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -153,7 +153,7 @@ export function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-12">
       <div className="mb-6"><PageTitle title="Settings" intro="Your details, deposits and policies. Clients see these on your site and in their emails." />
-        <nav aria-label="On this page" className="flex flex-wrap gap-2">{[['studio', 'Your studio'], ['hungarian', 'In Hungarian'], ['deposits', 'Bookings and deposits'], ['policies', 'Policies'], ['login', 'Your login']].map(([id, l]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full bg-mist px-4 text-sm font-semibold hover:bg-blush">{l}</a>)}</nav></div>
+        <nav aria-label="On this page" className="flex flex-wrap gap-2">{[['studio', 'Your studio'], ['hungarian', 'In Hungarian'], ['deposits', 'Bookings and deposits'], ['policies', 'Policies'], ['login', 'Your login']].map(([id, l]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full bg-mist px-4 text-sm font-semibold hover:bg-blush">{l}</a>)}<Link href="/studio/settings/privacy" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-blush px-4 text-sm font-semibold hover:bg-mist">Privacy<ChevronRight size={16} /></Link></nav></div>
       <section id="studio" className={AT}><h2 className={H}>Your studio</h2>
         <TextField label="Business name" {...text('name')} /><TextField label="Headline" hint="The big line on your home page." maxLength={70} {...text('tagline')} /><TextArea label="About" hint="A few sentences about you and your studio." rows={3} value={s.about} onChange={(e) => set({ about: e.target.value })} />
         <div className="grid gap-5 sm:grid-cols-2"><TextField label="Phone" type="tel" hint="Shown at the bottom of your site." {...text('phone')} /><TextField label="Email" type="email" hint="Shown on your site. Replies to booking emails come here." {...text('email')} /><TextField label="Instagram" placeholder="@yourname" {...text('instagram')} /><TextField label="WhatsApp" type="tel" placeholder="+36 …" hint="With country code. Adds “send a photo” links to your site." {...text('whatsapp')} /><TextField label="Area" hint="Public, such as your city or district. Helps people nearby find you on Google." {...text('area')} /></div>

@@ -63,7 +63,7 @@ function Form({ now, date: firstDate, at }: { now: Now; date: string; at: number
   const state = date && start !== null ? check(start) : null;
   const other = state?.clash && bookings.find((b) => b.id === state.clash);
 
-  const known = [...new Map(bookings.map((b) => [b.client.name, b])).values()];
+  const known = [...new Map(bookings.filter((b) => !b.erasedAt).map((b) => [b.client.name, b])).values()];
   const setName = (name: string) => {
     // Details filled in for one name must not stay behind for another, such as "Anna" on the way to "Anna Kovács".
     const mine = filled && client.phone === filled.phone && client.email === filled.email ? { ...client, phone: '', email: '' } : client;
@@ -159,9 +159,10 @@ function Form({ now, date: firstDate, at }: { now: Now; date: string; at: number
             {free.length > 0 ? <div className="mt-2 flex flex-wrap gap-2">{free.map((t) => <button key={t} type="button" aria-pressed={t === start} onClick={() => setPicked(t)} className="min-h-11 min-w-18 rounded-xl border border-ink/20 px-3 font-semibold tabular-nums hover:border-ink aria-pressed:border-wine aria-pressed:bg-wine aria-pressed:text-white">{time(t)}</button>)}</div>
               : <p className="mt-1 text-sm text-soft">You can still pick any start time above that isn&apos;t booked.</p>}</div>}
           {state && !errors.time && state.warnings.length > 0 && <div role="status" className="rounded-2xl bg-honey-pale p-4">{state.warnings.map((w) => <p key={w}>{WARN[w]}</p>)}<p className="mt-1 font-semibold">You can still add it.</p></div>}
-          <TextArea label="Notes (optional)" hint="If the client opens their booking online, they can see these." rows={3} maxLength={2000} value={client.notes} onChange={(e) => setClient({ ...client, notes: e.target.value })} />
+          <TextArea label="Notes (optional)" hint="Only you see these. Don’t write down health details, such as allergies." rows={3} maxLength={2000} value={client.notes} onChange={(e) => setClient({ ...client, notes: e.target.value })} />
         </section>
       </div>
+      <p className="mt-8 text-sm text-soft">Tell the client you’re saving their details for this appointment. With an email, they also get a link to your <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-wine underline underline-offset-4">privacy notice</a>.</p>
       <div className="sticky bottom-15 z-20 mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-paper py-3 md:bottom-0 md:py-4">
         <p role="status" className={cx('w-full text-sm sm:order-1 sm:w-auto', !errors.date && !errors.time && 'font-semibold')}>{!errors.date && !errors.time && start !== null ? `${day(date)}, ${time(start)} – ${time(start + minutes)}, ${money(price, settings.currency)}` : errors.date || errors.time}</p>
         <Button onClick={submit}>Add booking</Button>

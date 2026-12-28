@@ -186,7 +186,7 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
       <PageTitle title={isNew ? 'Add a style' : initial.name} intro={isNew ? 'You need a name, a price and a time. Everything else can wait, and you can change it later.' : undefined}>{!isNew && initial.live && <a href={`/styles/${initial.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-wine">See it on your site<ExternalLink size={16} /></a>}</PageTitle>
       <div className="space-y-12">
         <section>
-          <h2 className={H}>Photos</h2><p className="-mt-3 mb-4 text-soft">The first photo is the cover clients see on the menu. Upright photos in good light look best.</p>
+          <h2 className={H}>Photos</h2><p className="-mt-3 mb-4 text-soft">The first photo is the cover clients see on the menu. Upright photos in good light look best. If it shows a client, ask for their OK in writing first.</p>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {s.photos.map((p, i) => (
               <div key={i} className="relative">

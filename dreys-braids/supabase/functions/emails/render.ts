@@ -20,7 +20,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const TEXT = {
   en: {
     when: 'When', style: 'Style', options: 'Options', time: 'Time in the chair', total: 'Total', deposit: 'Deposit', address: 'Address', ref: 'Reference',
-    open: 'See my booking', keep: (h: number) => `You can move or cancel your appointment on that page until ${h} hours before it starts.`, again: 'Book another time',
+    open: 'See my booking', keep: (h: number) => `You can move or cancel your appointment on that page until ${h} hours before it starts.`, again: 'Book another time', privacy: 'How we handle your details',
     received: ['We got your request', 'Your time is held while Drey looks at your request. You will get another email when it is confirmed.'],
     confirmed: ["You're booked", 'Your appointment is confirmed. See you soon.'],
     movedPending: ['Your new time is requested', 'We have your new time. You will get another email when it is confirmed.'],
@@ -30,7 +30,7 @@ const TEXT = {
   },
   hu: {
     when: 'Időpont', style: 'Frizura', options: 'Részletek', time: 'Időtartam', total: 'Végösszeg', deposit: 'Foglaló', address: 'Cím', ref: 'Foglalási kód',
-    open: 'Foglalásom megnyitása', keep: (h: number) => `Ezen az oldalon az időpont előtt ${h} óráig áthelyezheted vagy lemondhatod a foglalásod.`, again: 'Új időpontot foglalok',
+    open: 'Foglalásom megnyitása', keep: (h: number) => `Ezen az oldalon az időpont előtt ${h} óráig áthelyezheted vagy lemondhatod a foglalásod.`, again: 'Új időpontot foglalok', privacy: 'Így kezeljük az adataidat',
     received: ['Megkaptuk a kérésed', 'Fenntartjuk az időpontot, amíg Drey átnézi a kérésed. Újabb e-mailt küldünk, amikor visszaigazolta.'],
     confirmed: ['Megvan az időpontod', 'A foglalásodat visszaigazoltuk. Hamarosan találkozunk!'],
     movedPending: ['Megkaptuk az új időpontot', 'Újabb e-mailt küldünk, amikor Drey visszaigazolta.'],
@@ -44,7 +44,7 @@ export function render(e: Email, site: string): { subject: string; html: string;
   const t = TEXT[e.lang];
   const when = `${longDay(e.date, e.lang)}, ${time(e.start)}`;
   const options = [e.names.sizeName, e.names.lengthName, ...e.names.addOnNames].filter(Boolean).join(', ');
-  let title: string, body: string, button: [string, string], subject: string, foot = '';
+  let title: string, body: string, button: [string, string], subject: string, foot = '', privacy = '';
   const rows: [string, string][] = [[t.when, when], [t.style, e.names.styleName], [t.options, options]];
 
   if (e.client) {
@@ -62,6 +62,7 @@ export function render(e: Email, site: string): { subject: string; html: string;
     [title, body] = t[key];
     subject = `${title}: ${when}`;
     const base = e.lang === 'hu' ? `${site}/hu` : site;
+    privacy = `${base}/privacy`;
     if (e.kind === 'cancelled') button = [t.again, `${base}/styles`];
     else {
       button = [t.open, `${base}/booking/${e.ref}`];
@@ -86,7 +87,8 @@ ${shown.map(([k, v]) => `<tr><td valign="top" style="${font};padding:8px 16px 8p
 </table></td></tr></table>
 <p style="margin:28px 0"><a href="${esc(button[1])}" style="display:inline-block;background:#7d1a3b;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:14px 26px;border-radius:999px">${esc(button[0])}</a></p>
 ${foot ? `<p style="margin:0;font-size:14px;line-height:1.5;color:#6b5660">${esc(foot)}</p>` : ''}
+${privacy ? `<p style="margin:16px 0 0;font-size:14px"><a href="${esc(privacy)}" style="color:#6b5660">${esc(t.privacy)}</a></p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [title, '', body, '', ...shown.map(([k, v]) => `${k}: ${v}`), '', `${button[0]}: ${button[1]}`, ...(foot ? ['', foot] : []), '', e.studio].join('\n');
+  const text = [title, '', body, '', ...shown.map(([k, v]) => `${k}: ${v}`), '', `${button[0]}: ${button[1]}`, ...(foot ? ['', foot] : []), ...(privacy ? ['', `${t.privacy}: ${privacy}`] : []), '', e.studio].join('\n');
   return { subject: subject.replace(/\s+/g, ' '), html, text };
 }

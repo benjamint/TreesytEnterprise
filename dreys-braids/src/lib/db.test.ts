@@ -2,6 +2,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedSql } from '../../supabase/seed-sql';
+import { render, type Email, type Kind } from '../../supabase/functions/emails/render';
 import { addDays, dayState, depositFor, quote } from './engine';
 import { seedAddOns, seedAvailability, seedSettings, seedStyles } from './seed';
 import type { Booking } from './types';
@@ -26,13 +27,13 @@ const book = (o: Args = {}) => JSON.parse(as('anon', bookSql(o))) as Booking & {
 
 describe.runIf(url)('database', () => {
   beforeAll(() => {
-    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
-    sql(`insert into auth.users values ('${OWNER}'), ('${STRANGER}'); insert into private.owners values ('${OWNER}');
+    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'migrations/20261228140000_emails.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
+    sql(`insert into auth.users values ('${OWNER}', 'owner@example.com'), ('${STRANGER}', 'stranger@example.com'); insert into private.owners values ('${OWNER}');
       create or replace function private.studio_now() returns timestamp language sql stable as $$ select timestamp '2027-01-02 10:00' $$;
       update public.studio set settings = settings || '{"address": "Secret street 1"}', availability = jsonb_set(availability, '{overrides}', '[{"date": "2027-02-02", "windows": [], "note": "Private reason"}]');
       update public.styles set live = false where slug = 'knotless-bob'`);
   });
-  const reset = () => sql('delete from public.bookings');
+  const reset = () => sql('delete from public.bookings; delete from private.emails');
 
   it('gives clients the catalog without anything private', () => {
     const text = as('anon', 'select public.catalog()');
@@ -149,5 +150,82 @@ describe.runIf(url)('database', () => {
     expect(as('authenticated', 'select count(*) from storage.objects', OWNER)).toBe('1');
     for (const [b, n] of [['styles', `${OWNER}.jpg`], ['inspiration', 'x.html']]) expect(fails(() => as('anon', add(b, n)))).toMatch(/row-level security/);
     as('authenticated', add('styles', 'cover.jpg'), OWNER);
+  });
+
+  const withEmail = (o: Args = {}, email = 'client@example.com', lang = 'en') => JSON.parse(as('anon', bookSql(o).replace(/, ''\)$/, `, '${email}', lang => '${lang}')`))) as Booking;
+  const claim = () => JSON.parse(sql('set role service_role; select public.claim_emails()')) as Email[];
+  const done = (list: Email[]) => list.forEach((e) => sql(`select public.finish_email('${e.id}')`));
+  const kinds = (list: Email[]) => list.map((e) => `${e.kind}>${e.to.join()}`).sort();
+  const later = () => sql(`update private.emails set send_after = now() where sent_at is null`);
+
+  it('emails the client and the owner about each change, once', () => {
+    reset();
+    const b = withEmail({}, 'Client@example.com', 'hu');
+    const first = claim();
+    expect(kinds(first)).toEqual(['new>owner@example.com', 'received>Client@example.com']);
+    const mine = first.find((e) => e.kind === 'received')!;
+    expect([mine.lang, mine.address, mine.client, mine.names.sizeName]).toEqual(['hu', '', null, 'Nagy']);
+    expect(first.find((e) => e.kind === 'new')).toMatchObject({ lang: 'en', replyTo: 'Client@example.com', names: { sizeName: 'Large' } });
+    expect(claim(), 'already claimed').toEqual([]);
+    done(first); later();
+    expect(claim(), 'already sent').toEqual([]);
+
+    // Confirming waits a moment, and undoing it in time sends nothing.
+    const set = (status: string) => as('authenticated', `update public.bookings set status = '${status}'`, OWNER);
+    set('confirmed'); expect(claim()).toEqual([]);
+    set('pending'); later(); expect(claim()).toEqual([]);
+    set('confirmed'); later();
+    const yes = claim(); done(yes);
+    expect(kinds(yes)).toEqual(['confirmed>Client@example.com']);
+    expect(yes[0].address).toBe('Secret street 1');
+
+    as('authenticated', `select public.move_booking('${b.id}', '${THU}', 540)`, OWNER); later();
+    const moved = claim(); done(moved); expect(kinds(moved)).toEqual(['moved>Client@example.com']);
+    as('anon', `select public.reschedule_booking('${b.ref}', '${THU}', 600)`);
+    const again = claim(); done(again); expect(kinds(again)).toEqual(['client_moved>owner@example.com', 'moved>Client@example.com']);
+    as('anon', `select public.cancel_booking('${b.ref}')`);
+    expect(kinds(claim())).toEqual(['cancelled>Client@example.com', 'client_cancelled>owner@example.com']);
+  });
+
+  it('reminds confirmed clients the day before, once for each time', () => {
+    reset(); withEmail();
+    sql(`update public.bookings set status = 'confirmed', date = '2027-01-03', start = 540; delete from private.emails`);
+    const remind = () => { sql('select private.queue_reminders()'); return kinds(claim()); };
+    expect(remind()).toEqual(['reminder>client@example.com']);
+    expect(remind()).toEqual([]);
+    sql(`update public.bookings set start = 630; delete from private.emails where kind <> 'reminder'; update private.emails set sent_at = now() - interval '13 hours'`);
+    expect(remind()).toEqual([]);
+    sql(`update public.bookings set start = 570; delete from private.emails where kind <> 'reminder'`);
+    expect(remind()).toEqual(['reminder>client@example.com']);
+    for (const other of [`date = '2027-01-04'`, `status = 'pending'`, `date = '2027-01-02', start = 660`]) {
+      reset(); withEmail(); sql(`update public.bookings set status = 'confirmed', date = '2027-01-03', start = 540; update public.bookings set ${other}; delete from private.emails`);
+      expect(remind(), other).toEqual([]);
+    }
+  });
+
+  it('keeps emails closed to visitors, skips bad addresses and stops floods', () => {
+    reset(); withEmail({}, 'nonsense');
+    expect(kinds(claim())).toEqual(['new>owner@example.com']);
+    for (const f of ['public.claim_emails()', `public.finish_email('${OWNER}')`]) for (const r of ['anon', 'authenticated'] as const) expect(fails(() => as(r, `select ${f}`, OWNER))).toMatch(/permission denied/);
+    reset();
+    for (let i = 0; i < 12; i++) { const b = withEmail(); done(claim()); as('anon', `select public.cancel_booking('${b.ref}')`); done(claim()); }
+    expect(sql(`select count(*) from private.emails where sent_at is not null and not to_owner`)).toBe('10');
+  });
+});
+
+describe('email wording', () => {
+  const base: Email = { id: '1', kind: 'received', to: ['a@example.com'], replyTo: null, studio: "Drey's Braids", currency: 'HUF', depositNote: 'Pay later.', lang: 'en', status: 'pending', ref: 'ABCD2345', names: { styleName: 'Soft locs', sizeName: 'Large', lengthName: 'Waist', addOnNames: ['Beads'] }, date: '2027-01-07', start: 480, minutes: 330, price: 91500, deposit: 22900, notice: 48, address: '', client: null };
+  it('links each client email to the right page and language', () => {
+    for (const kind of ['received', 'confirmed', 'moved', 'reminder', 'cancelled'] as Kind[]) for (const lang of ['en', 'hu'] as const) {
+      const m = render({ ...base, kind, lang, status: kind === 'cancelled' ? 'cancelled' : kind === 'received' ? 'pending' : 'confirmed' }, 'https://x.hu');
+      expect(m.html).toContain(`https://x.hu${lang === 'hu' ? '/hu' : ''}/${kind === 'cancelled' ? 'styles' : 'booking/ABCD2345'}"`);
+      expect(m.subject + m.text).not.toMatch(/undefined|null/);
+    }
+    expect(render(base, '').text).toMatch(/Thursday 7 January, 8:00[\s\S]*91\s500\sFt[\s\S]*22\s900\sFt[\s\S]*until 48 hours/);
+  });
+  it('escapes what clients type', () => {
+    const m = render({ ...base, kind: 'new', client: { name: '<b>Eve</b>\nBcc: x', phone: '1', email: 'e@x.hu', color: '4', notes: '<script>', photo: true } }, '');
+    expect(m.html).not.toMatch(/<script>|<b>Eve/);
+    expect(m.subject).not.toContain('\n');
   });
 });

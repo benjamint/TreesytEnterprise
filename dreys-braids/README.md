@@ -32,9 +32,10 @@ On Vercel, set the project's root directory to `dreys-braids`.
 - Project `nhavjanihlojmdhtgasr`. To use another, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key), then run the migration and `seed.sql`.
 - The owner is whoever is listed in `private.owners`. Add the account under Authentication, then: `insert into private.owners select id from auth.users where email = '…';`
 - Turn off "Allow new users to sign up", and set the Site URL to the live address so password emails link to `/studio`.
-- Supabase's built-in email only reaches members of its own organization. Password resets for anyone else, and any client email, need an SMTP provider.
+- **Emails** wait in `private.emails` and are sent within about a minute by `supabase/functions/emails`, through Resend. Set `RESEND_API_KEY` under Edge Functions, Secrets. Optional: `EMAIL_FROM` (default `bookings@dreysbraids.com`) and `SITE_URL`. What failed, and why, is in the `error` column. Unsent emails are dropped after 24 hours.
+- Password emails are sent by Supabase itself: point Authentication, SMTP at Resend too.
 - Clients open their booking by its reference. The studio's address is sent only while a booking is confirmed. Inspiration photos are private to the owner.
-- Still to come: online deposits, and email or text reminders (send them in `bookings.lang`).
+- Still to come: online deposits and text messages.
 
 ## Sample photos
 

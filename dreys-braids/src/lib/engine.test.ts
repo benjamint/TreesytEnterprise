@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, block, blockedOn, canChange, dayState, depositFor, fromPrice, nextOpenings, isDayOff, nowIn, quote, startOfWeek, unblock, uniqueSlug, weekday } from './engine';
+import { addDays, block, blockedOn, canChange, checkTime, dayState, depositFor, fromPrice, nextOpenings, isDayOff, nowIn, quote, startOfWeek, unblock, uniqueSlug, weekday } from './engine';
 import { seedAddOns, seedAvailability, seedStyles } from './seed';
 import type { Availability, Booking } from './types';
 
@@ -118,4 +118,22 @@ describe('blocking', () => {
   });
   it('changes nothing outside open hours', () => expect(cut({ start: 60, end: 120 })).toEqual(a));
   it('shows nothing as blocked on special days with longer hours', () => expect(blockedOn(MON, { ...a, overrides: [{ date: MON, windows: [{ start: 480, end: 1200 }], note: '' }] })).toEqual([]));
+});
+
+describe('bookings the owner adds', () => {
+  const now = { date: '2027-01-01', minutes: 600 };
+  const other = { id: 'x', date: MON, start: 720, minutes: 120, status: 'confirmed' as const };
+  const check = (start: number, minutes = 60, o: Partial<Parameters<typeof checkTime>[0]> = {}) => checkTime({ date: MON, start, minutes, availability: { ...a, buffer: 30, maxPerDay: 2 }, bookings: [other], now, ...o });
+  it('refuses only overlaps and running past midnight', () => {
+    expect(check(690).clash).toBe('x');
+    expect(check(660)).toEqual({ clash: undefined, late: false, warnings: ['close'] });
+    expect(check(1400).late).toBe(true);
+    expect(check(720, 60, { bookings: [{ ...other, status: 'cancelled' }] }).clash).toBeUndefined();
+  });
+  it('warns about her own rules', () => {
+    expect(check(570)).toEqual({ clash: undefined, late: false, warnings: [] });
+    expect(check(1260).warnings).toEqual(['closed']);
+    expect(check(570, 60, { availability: block({ ...a, maxPerDay: 1 }, { from: MON, to: MON, hours: { start: 540, end: 600 }, note: '' }) }).warnings).toEqual(['blocked', 'full']);
+    expect(check(570, 60, { now: { date: MON, minutes: 575 } }).warnings).toEqual(['past']);
+  });
 });

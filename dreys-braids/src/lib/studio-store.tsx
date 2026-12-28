@@ -9,6 +9,8 @@ import { seedAvailability, seedSettings } from './seed';
 import { StoreContext, useKeepFresh, type State } from './store';
 import type { Availability, Booking, BookingStatus, Category, Option, Settings, Style } from './types';
 
+export type NewBooking = Omit<Booking, 'id' | 'ref' | 'photo' | 'status' | 'createdAt' | 'address'>;
+
 export type StudioState = State & {
   bookings: Booking[];
   saveSettings: (s: Settings) => Promise<void>;
@@ -23,6 +25,10 @@ export type StudioState = State & {
   /** False when the time is no longer free. */
   moveBooking: (id: string, date: string, start: number) => Promise<boolean>;
   setStatus: (id: string, status: BookingStatus) => Promise<void>;
+  /** Adds a confirmed booking and returns its id, or null when the time is taken. */
+  addBooking: (b: NewBooking) => Promise<string | null>;
+  /** Only to undo adding one; anything else is cancelled, so it stays on record. */
+  deleteBooking: (id: string) => Promise<void>;
 };
 
 /** Links in invitation and password emails say what they are for in the address, which signing in then clears. */
@@ -146,6 +152,18 @@ const createStudio = () => createStore<StudioState>()((write, get) => {
     if (error) throw new Error(error.message);
     await get().refresh();
     return true;
+  },
+  addBooking: async ({ client, ...b }) => {
+    const { data, error } = await db.rpc('add_booking', { booking: toRow({ ...b, clientName: client.name, clientPhone: client.phone, clientEmail: client.email }) });
+    if (error?.message === 'taken') { await get().refresh(); return null; }
+    if (error) throw new Error(error.message);
+    // It is saved by now, so a failed refresh must not look like a failed booking.
+    await get().refresh().catch(() => {});
+    return data as string;
+  },
+  deleteBooking: async (id) => {
+    await ok(db.from('bookings').delete().eq('id', id).select('id').single());
+    set((s) => { const bookings = s.bookings.filter((b) => b.id !== id); return { bookings, taken: bookings }; });
   },
   setStatus: async (id, status) => {
     await ok(db.from('bookings').update({ status }).eq('id', id).select('id').single());

@@ -129,6 +129,23 @@ export function dayState({ date, minutes, availability: a, bookings, now, ignore
   return { slots: [], reason: onlyNotice ? 'outside' : 'full' };
 }
 
+export type TimeWarning = 'past' | 'blocked' | 'closed' | 'close' | 'full';
+
+/**
+ * For bookings the owner adds herself. Only an overlap (`clash`, the other booking's id) or running past midnight (`late`)
+ * is refused, the same as add_booking() in the database; her own rules only give warnings.
+ */
+export function checkTime({ date, start, minutes, availability: a, bookings, now }: SlotQuery & { start: number }): { clash?: string; late: boolean; warnings: TimeWarning[] } {
+  const end = start + minutes, that = bookings.filter((b) => b.date === date && holdsSlot(b));
+  const hits = (gap: number) => that.find((b) => start < b.start + b.minutes + gap && end + gap > b.start);
+  const warnings: TimeWarning[] = [];
+  if (date === now.date && start <= now.minutes) warnings.push('past');
+  if (!windowsFor(date, a).some((w) => start >= w.start && end <= w.end)) warnings.push(isDayOff(date, a) || blockedOn(date, a).some((w) => start < w.end && end > w.start) ? 'blocked' : 'closed');
+  if (hits(a.buffer)) warnings.push('close');
+  if (that.length >= a.maxPerDay) warnings.push('full');
+  return { clash: hits(0)?.id, late: end > 1440, warnings };
+}
+
 export function nextOpenings(q: Omit<SlotQuery, 'date'>, count: number): { date: string; start: number }[] {
   const found: { date: string; start: number }[] = [];
   for (let i = 0; i <= q.availability.maxDaysAhead && found.length < count; i++) {

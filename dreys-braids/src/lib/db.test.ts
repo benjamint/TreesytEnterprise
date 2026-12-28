@@ -27,7 +27,7 @@ const book = (o: Args = {}) => JSON.parse(as('anon', bookSql(o))) as Booking & {
 
 describe.runIf(url)('database', () => {
   beforeAll(() => {
-    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'migrations/20261228140000_emails.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['tests/stub.sql', 'migrations/20261228120000_booking.sql', 'migrations/20261228140000_emails.sql', 'migrations/20261228160000_manual_bookings.sql', 'seed.sql']) sql(readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8'));
     sql(`insert into auth.users values ('${OWNER}', 'owner@example.com'), ('${STRANGER}', 'stranger@example.com'); insert into private.owners values ('${OWNER}');
       create or replace function private.studio_now() returns timestamp language sql stable as $$ select timestamp '2027-01-02 10:00' $$;
       update public.studio set settings = settings || '{"address": "Secret street 1"}', availability = jsonb_set(availability, '{overrides}', '[{"date": "2027-02-02", "windows": [], "note": "Private reason"}]');
@@ -185,6 +185,34 @@ describe.runIf(url)('database', () => {
     const again = claim(); done(again); expect(kinds(again)).toEqual(['client_moved>owner@example.com', 'moved>Client@example.com']);
     as('anon', `select public.cancel_booking('${b.ref}')`);
     expect(kinds(claim())).toEqual(['cancelled>Client@example.com', 'client_cancelled>owner@example.com']);
+  });
+
+  const addSql = (o: Record<string, unknown> = {}) => `select public.add_booking('${JSON.stringify({ style_id: 'soft-locs', style_name: 'Soft locs', color: '4', price: 50000, deposit: 0, minutes: 240, date: THU, start: 1200, client_name: ' Phone Client ', lang: 'hu', status: 'cancelled', ref: 'MINE', ...o })}')`;
+
+  it('lets only the owner add bookings, at any time that is not taken', () => {
+    reset();
+    expect(fails(() => as('anon', addSql()))).toMatch(/permission denied/);
+    expect(fails(() => as('authenticated', addSql(), STRANGER))).toMatch(/not allowed/);
+    // Evening, outside the open hours, with neither phone nor email.
+    as('authenticated', addSql(), OWNER);
+    expect(sql(`select client_name, client_phone, client_email, status, price, ref ~ '^[A-HJ-NP-Z2-9]{8}$' from public.bookings`)).toBe('Phone Client|||confirmed|50000|t');
+    expect(claim(), 'nobody to tell').toEqual([]);
+    for (const start of [961, 1200, 1199]) expect(fails(() => as('authenticated', addSql({ start }), OWNER)), String(start)).toMatch(/taken/);
+    as('authenticated', addSql({ start: 960 }), OWNER);
+    for (const o of [{ date: '2027-01-01' }, { start: 1201 }, { client_name: ' ' }, { date: null }]) expect(fails(() => as('authenticated', addSql({ date: '2027-01-08', ...o }), OWNER)), JSON.stringify(o)).toMatch(/invalid/);
+    expect(fails(() => as('anon', bookSql({ start: 780 }))), 'clients see it as taken').toMatch(/taken/);
+  });
+
+  it('emails only the client about a booking the owner added, unless it is undone', () => {
+    reset();
+    const id = as('authenticated', addSql({ client_email: 'client@example.com' }), OWNER);
+    expect(claim(), 'time to undo').toEqual([]);
+    as('authenticated', `delete from public.bookings where id = '${id}'`, OWNER); later();
+    expect(claim()).toEqual([]);
+    as('authenticated', addSql({ client_email: 'client@example.com' }), OWNER); later();
+    const list = claim();
+    expect(kinds(list)).toEqual(['confirmed>client@example.com']);
+    expect(list[0]).toMatchObject({ lang: 'hu', address: 'Secret street 1' });
   });
 
   it('reminds confirmed clients the day before, once for each time', () => {

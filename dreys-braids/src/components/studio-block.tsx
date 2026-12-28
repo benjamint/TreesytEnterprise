@@ -1,4 +1,6 @@
 'use client';
+import { Ban, CalendarPlus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { addDays, block, blockedOn, holdsSlot, isDayOff, unblock } from '@/lib/engine';
@@ -52,7 +54,7 @@ export function BlockDialog({ at, onClose }: { at: BlockStart; onClose: () => vo
   return (
     <Dialog open onClose={onClose} title="Block time">
       <div className="space-y-5">
-        <p className="-mt-2 text-soft">Clients can&apos;t book the time you block. Use it for days off, or for a booking you took by phone.</p>
+        <p className="-mt-2 text-soft">Clients can&apos;t book the time you block. Bookings you already have are kept.</p>
         <div className="grid grid-cols-2 gap-3">
           <TextField label="First day" type="date" min={now.date} max={last} value={from} onChange={(e) => { setFrom(e.target.value); if (!many || e.target.value > to) setTo(e.target.value); }} />
           <TextField label="Last day" type="date" min={from || now.date} max={last} value={to} onChange={(e) => setTo(e.target.value)} />
@@ -68,9 +70,22 @@ export function BlockDialog({ at, onClose }: { at: BlockStart; onClose: () => vo
             {many && <p className="mt-1.5 text-sm text-soft">The same hours on each of these days.</p>}
           </div>
         )}
-        <TextField label="Private note" placeholder="Holiday, or the client's name" hint="Clients never see this." maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
+        <TextField label="Private note" placeholder="Holiday, school run" hint="Clients never see this." maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
         {clash.length > 0 && <p className="rounded-2xl bg-honey-pale p-4">You already have {clash.length === 1 ? `a booking then: ${clash[0].client.name}, ${day(clash[0].date)} at ${time(clash[0].start)}` : `${clash.length} bookings then`}. Blocking won&apos;t cancel {clash.length === 1 ? 'it' : 'them'}.</p>}
         <Button className="w-full" disabled={!!problem || !!badHours} onClick={submit}>Block</Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** After pressing an empty time or a day: which of the two did she mean? */
+export function AddDialog({ at, onBlock, onClose }: { at: BlockStart; onBlock: () => void; onClose: () => void }) {
+  const CHOICE = 'flex min-h-16 w-full items-center gap-4 rounded-2xl border border-ink/20 px-4 py-3 text-left hover:border-wine';
+  return (
+    <Dialog open onClose={onClose} title={at.start === undefined ? longDay(at.date) : `${longDay(at.date)}, ${time(at.start)}`}>
+      <div className="space-y-3">
+        <Link href={`/studio/bookings/new?date=${at.date}${at.start === undefined ? '' : `&time=${at.start}`}`} className={CHOICE}><CalendarPlus size={22} className="shrink-0 text-wine" /><span><span className="block font-semibold">Add a booking</span><span className="block text-sm text-soft">For a client who called or wrote to you</span></span></Link>
+        <button type="button" onClick={onBlock} className={CHOICE}><Ban size={22} className="shrink-0 text-wine" /><span><span className="block font-semibold">Block time</span><span className="block text-sm text-soft">So nobody can book it</span></span></button>
       </div>
     </Dialog>
   );

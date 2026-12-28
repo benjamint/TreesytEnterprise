@@ -2,7 +2,7 @@
 import { Menu, MessageCircle, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { time } from '@/lib/format';
 import { localPath, own, stripLang } from '@/lib/i18n';
 import { useI18n } from '@/lib/use-i18n';
@@ -36,18 +36,22 @@ function LangSwitch({ className }: { className?: string }) {
   );
 }
 
+const onScroll = (cb: () => void) => { addEventListener('scroll', cb, { passive: true }); return () => removeEventListener('scroll', cb); };
+
 export function SiteHeader() {
   const { t, href: to } = useI18n();
   const path = stripLang(usePathname());
   const NAV = [['/styles', t.nav.styles], ['/policies', t.nav.policies], ['/booking', t.nav.booking]] as const;
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === path;
+  // The home page opens in color right to the top edge, so the bar stays clear until you scroll.
+  const clear = useSyncExternalStore(onScroll, () => window.scrollY < 24, () => true) && path === '/' && !open;
   const links = NAV.map(([href, label]) => (
     <Link key={href} href={to(href)} aria-current={path.startsWith(href) ? 'page' : undefined}
       className="flex min-h-11 items-center font-medium underline-offset-8 hover:underline aria-[current=page]:text-wine aria-[current=page]:underline">{label}</Link>
   ));
   return (
-    <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur">
+    <header className={cx('sticky top-0 z-30 transition-colors duration-300', !clear && 'bg-paper/95 backdrop-blur')}>
       <div className="wrap flex h-16 items-center justify-between gap-6">
         <Link href={to('/')} className="flex min-h-11 items-center"><Wordmark /></Link>
         <nav aria-label={t.nav.main} className="hidden items-center gap-7 md:flex">{links}</nav>
@@ -80,13 +84,13 @@ export function Hours() {
 export function SiteFooter() {
   const { t, lang, href: to } = useI18n();
   const s = useStore((x) => x.settings);
+  const path = stripLang(usePathname());
   const handle = s.instagram.replace(/^@/, '');
   return (
-    <footer className="mt-24 bg-ink text-white">
+    <footer className={cx('overflow-hidden bg-ink text-white', path !== '/' && 'mt-24')}>
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1.2fr]">
         <div>
-          <Wordmark className="text-3xl" />
-          <p className="mt-3 max-w-xs text-white/75">{own(s, 'about', lang)}</p>
+          <p className="max-w-xs text-lg text-white/80">{own(s, 'about', lang)}</p>
         </div>
         <div className="flex flex-col items-start [&>a]:flex [&>a]:min-h-10 [&>a]:items-center [&>a]:underline-offset-4 hover:[&>a]:underline">
           <Link href={to('/styles')}>{t.meta.styles}</Link>
@@ -99,6 +103,7 @@ export function SiteFooter() {
         </div>
         <div><h2 className="mb-3 text-lg">{t.nav.hours}</h2><Hours /></div>
       </div>
+      <div className="wrap pb-6"><Wordmark className="block text-[clamp(3rem,13.2vw,10.75rem)] leading-[0.9] tracking-[-0.055em]" /></div>
       <div className="border-t border-white/15"><div className="wrap flex justify-between gap-4 py-4 text-sm text-white/70"><span>{[s.name, s.area].filter(Boolean).join(', ')}</span><Link href="/studio" className="underline-offset-4 hover:underline">{t.nav.studio}</Link></div></div>
     </footer>
   );

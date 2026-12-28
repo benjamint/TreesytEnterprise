@@ -172,10 +172,10 @@ export function BraidArt({ pattern, tone, className, label }: { pattern: Pattern
 }
 
 /** A real photo when there is one, otherwise the illustration. */
-export function StyleImage({ style, photo = 0, tone, className = '', sizes = '80px', priority }: { style: Style; photo?: number; tone?: HairCode; className?: string; sizes?: string; priority?: boolean }) {
+export function StyleImage({ style, photo = 0, tone, className = '', sizes = '80px', priority, onLoad }: { style: Style; photo?: number; tone?: HairCode; className?: string; sizes?: string; priority?: boolean; onLoad?: (img: HTMLImageElement) => void }) {
   const { t, lang } = useI18n();
   const name = own(style, 'name', lang);
   const src = style.photos[photo];
-  if (src) return <Image src={src} alt={name} width={1000} height={1250} sizes={sizes} preload={priority} className={`object-cover ${className}`} />;
+  if (src) return <Image src={src} alt={name} width={1000} height={1250} sizes={sizes} preload={priority} onLoad={onLoad && ((e) => onLoad(e.currentTarget))} className={`object-cover ${className}`} />;
   return <BraidArt pattern={style.pattern} tone={tone ?? style.tone} label={t.catalog.art(name)} className={className} />;
 }

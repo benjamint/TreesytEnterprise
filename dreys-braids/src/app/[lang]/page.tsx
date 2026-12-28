@@ -1,2 +1,2 @@
-import { Home } from '@/components/catalog';
+import { Home } from '@/components/home';
 export default function Page() { return <Home />; }

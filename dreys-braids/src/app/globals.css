@@ -36,8 +36,27 @@
 @utility wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
 @utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
-@keyframes sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.9deg); } }
-.sway { transform-box: fill-box; transform-origin: 50% 0; animation: sway 5s ease-in-out infinite alternate; }
+::selection { background: var(--color-wine); color: #fff; }
+
+@layer components { .page-title { font-size: clamp(2.4rem, 5vw, 4.25rem); font-weight: 700; line-height: 0.98; letter-spacing: -0.035em; } }
+
+/* Entrances. Everything rests fully visible, so nothing depends on scripts. */
+@keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
+.rise { animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  @keyframes drift { from { transform: scale(1.12) translateY(-3%); } to { transform: scale(1.12) translateY(3%); } }
+  .drift { animation: drift linear both; animation-timeline: view(); }
+}
+
+/* The line of styles on the home page. Positions come from `place` in lookbook.tsx. */
+.lookbook, .look-haze { background-color: var(--tint); transition: background-color 0.7s ease; }
+.stage { container-type: size; --w: min(62cqw, 72cqh); }
+.look { --at: var(--mx); width: var(--w); transform-origin: 50% 100%; transform: translate(calc(var(--at) * 1cqw - 50%), calc(var(--y) * 1cqh - 100%)) scale(var(--s)); }
+.look-haze { opacity: var(--haze); }
+@keyframes look-in { from { opacity: 0; transform: translateX(30%); } }
+.look-in { animation: look-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@media (min-width: 64rem) { .stage { --w: min(64cqh, 35cqw); } .look { --at: var(--x); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

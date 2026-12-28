@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const style = seedStyles.find((s) => s.slug === slug);
   if (!style) return { title: dict[lang].nav.styles };
   const title = own(style, 'name', lang), description = own(style, 'summary', lang);
-  return { title, description, openGraph: { title, description }, alternates: twins(lang, `/styles/${slug}`) };
+  return { title, description, openGraph: { title, description, images: [`/share-${lang}.png`] }, twitter: { card: 'summary_large_image' }, alternates: twins(lang, `/styles/${slug}`) };
 }
 
 export default async function Page({ params }: Props) { return <StyleDetail slug={(await params).slug} />; }

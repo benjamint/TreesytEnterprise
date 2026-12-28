@@ -19,9 +19,11 @@ const en = {
   common: { loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
   nav: { main: 'Main', styles: 'Styles', policies: 'Policies', booking: 'My booking', book: 'Book', open: 'Open menu', close: 'Close menu', switchTo: 'Magyar', studio: 'Studio', hours: 'Hours', closed: 'Closed' },
   home: {
-    browse: 'Browse styles', book: 'Book now', next: 'Next opening:', at: (d: string, t: string) => `${d} at ${t}`, heroAlt: 'Long red braids seen from behind', howAlt: 'A braider parting and braiding hair by hand',
+    browse: 'Browse styles', book: 'Book now', heroAlt: 'Long red braids seen from behind', howAlt: 'A braider parting and braiding hair by hand',
     categories: 'What are you getting done?', count: (n: number, p: string) => `${plural(n, 'style', 'styles')}, from ${p}`,
-    featured: 'Styles to start with', all: (n: number) => `See all ${n}`, how: 'No back-and-forth in the DMs',
+    looks: 'Styles', prev: 'Previous style', nextLook: 'Next style', bookThis: 'Book this style', example: 'Photos are examples of each style.',
+    fit: 'How long can you sit?', fitText: 'Starting times, before extras.', allDay: 'All day', closing: 'The chair is open.', openingsNote: 'Next openings for a quick style. Longer styles may start on another day.',
+    all: (n: number) => `See all ${n} styles`, how: 'Book without the DMs',
     steps: (auto: boolean) => [
       ['Build your style', 'Choose size, length, color and extras. The price and time update as you go.'],
       ['Pick a time that fits', 'You only see times with room for your whole appointment.'],
@@ -77,9 +79,11 @@ const hu: typeof en = {
   common: { loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },
   nav: { main: 'Főmenü', styles: 'Frizurák', policies: 'Szabályzat', booking: 'Foglalásom', book: 'Foglalás', open: 'Menü megnyitása', close: 'Menü bezárása', switchTo: 'English', studio: 'Stúdió', hours: 'Nyitvatartás', closed: 'Zárva' },
   home: {
-    browse: 'Frizurák megtekintése', book: 'Időpontot foglalok', next: 'Következő szabad időpont:', at: (d, t) => `${d}, ${t}`, heroAlt: 'Hosszú, piros fonatok hátulról', howAlt: 'Fonás közben: kézzel választott és font tincsek',
+    browse: 'Frizurák megtekintése', book: 'Időpontot foglalok', heroAlt: 'Hosszú, piros fonatok hátulról', howAlt: 'Fonás közben: kézzel választott és font tincsek',
     categories: 'Milyen frizurát szeretnél?', count: (n, p) => `${n} frizura, ${p}-tól`,
-    featured: 'Kezdd ezekkel', all: (n) => `Összes (${n})`, how: 'Nem kell hosszan üzengetni',
+    looks: 'Frizurák', prev: 'Előző frizura', nextLook: 'Következő frizura', bookThis: 'Ezt foglalom', example: 'A fotók példák az egyes frizurákra.',
+    fit: 'Mennyi időd van?', fitText: 'Kezdő időtartamok, extrák nélkül.', allDay: 'Egész nap', closing: 'Szabad a szék.', openingsNote: 'A következő szabad időpontok egy gyors frizurához. A hosszabbak más napra eshetnek.',
+    all: (n) => `Mind a ${n} frizura`, how: 'Nem kell hosszan üzengetni',
     steps: (auto) => [
       ['Állítsd össze a frizurád', 'Válassz méretet, hosszt, színt és extrákat. Az ár és az idő közben frissül.'],
       ['Válassz időpontot', 'Csak olyan időpontokat látsz, amelyekbe a teljes frizura belefér.'],

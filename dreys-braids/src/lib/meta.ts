@@ -10,9 +10,10 @@ export const twins = (lang: Lang, path: string): Metadata['alternates'] => ({ ca
 export async function pageMeta(params: Promise<{ lang: string }>, page: 'home' | 'styles' | 'book' | 'find' | 'booking' | 'policies', path?: string): Promise<Metadata> {
   const lang = langOf((await params).lang) ?? 'en';
   const m = dict[lang].meta;
-  const title = page === 'home' ? { default: `${seedSettings.name}: ${m.home}`, template: `%s | ${seedSettings.name}` } : m[page];
+  const title = page === 'home' ? { absolute: `${seedSettings.name}: ${m.home}`, template: `%s | ${seedSettings.name}` } : m[page];
   return {
-    title, description: m.homeText, openGraph: { siteName: seedSettings.name, type: 'website', locale: lang === 'hu' ? 'hu_HU' : 'en_GB' },
+    title, description: m.homeText, openGraph: { siteName: seedSettings.name, type: 'website', locale: lang === 'hu' ? 'hu_HU' : 'en_GB', images: [{ url: `/share-${lang}.png`, width: 1200, height: 630, alt: seedSettings.name }] },
+    twitter: { card: 'summary_large_image' },
     ...(path ? { alternates: twins(lang, path) } : { robots: { index: false } }),
   };
 }

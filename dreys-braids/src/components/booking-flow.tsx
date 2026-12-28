@@ -28,7 +28,7 @@ export function BookingFlow() {
   if (style) return <Steps key={style.id} style={style} />;
   return (
     <div className="wrap max-w-4xl pt-8 md:pt-12">
-      <h1 className="text-4xl md:text-5xl">{t.book.which}</h1>
+      <h1 className="page-title">{t.book.which}</h1>
       {slug && <p className="mt-3 text-soft">{t.book.gone}</p>}
       {!live.length && <div className="mt-8"><Empty title={t.book.empty}><p>{t.book.emptyText}</p></Empty></div>}
       {categories.map((c) => {

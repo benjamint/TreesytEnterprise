@@ -20,7 +20,7 @@ export function FindBooking() {
   const clean = ref.replace(/[^a-z0-9]/gi, '').toUpperCase();
   return (
     <div className="wrap max-w-lg pt-10 md:pt-16">
-      <h1 className="text-4xl">{t.booking.find}</h1>
+      <h1 className="page-title">{t.booking.find}</h1>
       <p className="mt-3 text-soft">{t.booking.findText}</p>
       <form className="mt-7 space-y-4" onSubmit={(e) => { e.preventDefault(); if (clean) router.push(href(`/booking/${clean}`)); }}>
         <TextField label={t.booking.ref} value={ref} onChange={(e) => setRef(e.target.value)} autoCapitalize="characters" autoComplete="off" maxLength={12} className="font-semibold uppercase tracking-widest" />
@@ -49,7 +49,7 @@ export function BookingView({ refCode }: { refCode: string }) {
 
   return (
     <div className="wrap max-w-2xl pt-10 md:pt-16">
-      <h1 className="text-4xl md:text-5xl">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       {text && <p className="mt-3 text-lg text-soft">{text}</p>}
       <div className="mt-8 rounded-3xl bg-blush p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">

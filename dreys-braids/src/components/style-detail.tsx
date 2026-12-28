@@ -67,7 +67,7 @@ function Detail({ style }: { style: Style }) {
           )}
         </div>
         <div>
-          <h1 className="text-4xl md:text-5xl">{name}</h1>
+          <h1 className="page-title">{name}</h1>
           <p className="mt-3 text-lg text-soft">{own(style, 'description', lang) || own(style, 'summary', lang)}</p>
           <p className="mt-3 font-semibold">{style.hairIncluded ? t.detail.hairIn : t.detail.hairOut}{!style.hairIncluded && hairNote && <span className="font-normal text-soft"> {t.detail.need(hairNote)}</span>}</p>
           <div className="mt-8"><StyleOptions style={style} sel={sel} onChange={setSel} /></div>

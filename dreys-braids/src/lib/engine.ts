@@ -60,6 +60,45 @@ export function windowsFor(date: string, a: Availability): Window[] {
   return a.overrides.find((o) => o.date === date)?.windows ?? a.weekly[weekday(date)] ?? [];
 }
 
+// ---- Blocked time: kept as that date's own hours, so clients and the database already respect it ----
+
+const minus = (list: Window[], start: number, end: number) =>
+  list.flatMap((w) => (end <= w.start || start >= w.end ? [w] : [{ start: w.start, end: start }, { start: end, end: w.end }].filter((x) => x.end > x.start)));
+const sameHours = (a: Window[], b: Window[]) => JSON.stringify(a.map((w) => [w.start, w.end])) === JSON.stringify(b.map((w) => [w.start, w.end]));
+
+/** True when the whole date was closed by hand, not just by the weekly hours. */
+export const isDayOff = (date: string, a: Availability) => a.overrides.some((o) => o.date === date && !o.windows.length);
+
+/** The parts of the weekly hours that were taken out on this date. */
+export const blockedOn = (date: string, a: Availability): Window[] =>
+  windowsFor(date, a).reduce((left, w) => minus(left, w.start, w.end), a.weekly[weekday(date)] ?? []);
+
+/** Blocks every date from `from` to `to`: whole days, or only `hours` on each of them. */
+export function block(a: Availability, { from, to, hours, note }: { from: string; to: string; hours: Window | null; note: string }): Availability {
+  const overrides = [...a.overrides];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    const before = windowsFor(date, a), windows = hours ? minus(before, hours.start, hours.end) : [];
+    if (hours && sameHours(before, windows)) continue;
+    const i = overrides.findIndex((o) => o.date === date);
+    const next = { date, windows, note: note || overrides[i]?.note || '' };
+    if (i < 0) overrides.push(next); else overrides[i] = next;
+  }
+  return { ...a, overrides };
+}
+
+/** Opens blocked hours again. With no `hours`, the date goes back to its weekly hours. */
+export function unblock(a: Availability, date: string, hours: Window | null): Availability {
+  const others = a.overrides.filter((o) => o.date !== date), old = a.overrides.find((o) => o.date === date);
+  if (!old || !hours) return { ...a, overrides: others };
+  const windows: Window[] = [];
+  for (const w of [...old.windows, hours].sort((x, y) => x.start - y.start)) {
+    const last = windows.at(-1);
+    if (last && w.start <= last.end) windows[windows.length - 1] = { start: last.start, end: Math.max(last.end, w.end) };
+    else windows.push(w);
+  }
+  return { ...a, overrides: sameHours(windows, a.weekly[weekday(date)] ?? []) ? others : [...others, { ...old, windows }] };
+}
+
 type SlotQuery = { date: string; minutes: number; availability: Availability; bookings: Taken[]; now: Now; ignoreId?: string };
 
 export type DayState = { slots: number[]; reason: 'open' | 'closed' | 'full' | 'too_long' | 'outside' };

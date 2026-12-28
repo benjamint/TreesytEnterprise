@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, canChange, dayState, depositFor, fromPrice, nextOpenings, nowIn, quote, startOfWeek, uniqueSlug, weekday } from './engine';
+import { addDays, block, blockedOn, canChange, dayState, depositFor, fromPrice, nextOpenings, isDayOff, nowIn, quote, startOfWeek, unblock, uniqueSlug, weekday } from './engine';
 import { seedAddOns, seedAvailability, seedStyles } from './seed';
 import type { Availability, Booking } from './types';
 
@@ -92,4 +92,30 @@ describe('money and rules', () => {
       expect(nextOpenings({ minutes: biggest.minutes, availability: seedAvailability, bookings: [], now: start }, 1), st.name).toHaveLength(1);
     }
   });
+});
+
+describe('blocking', () => {
+  const TUE = addDays(MON, 1);
+  const cut = (hours: { start: number; end: number } | null, to = MON) => block(a, { from: MON, to, hours, note: 'Private' });
+  it('closes whole days, including ones already closed each week', () => {
+    const b = cut(null, addDays(MON, 3));
+    expect(b.overrides).toHaveLength(4);
+    for (let i = 0; i < 4; i++) { expect(isDayOff(addDays(MON, i), b)).toBe(true); expect(day({ availability: b, date: addDays(MON, i) }).slots).toEqual([]); }
+    expect(unblock(b, MON, null).overrides).toHaveLength(3);
+  });
+  it('takes out hours and leaves the rest bookable', () => {
+    const b = cut({ start: 720, end: 840 });
+    expect(day({ availability: b }).slots).toEqual([540, 570, 600, 840, 870, 900, 930, 960]);
+    expect(blockedOn(MON, b)).toEqual([{ start: 720, end: 840 }]);
+    expect(unblock(b, MON, { start: 720, end: 840 })).toEqual(a);
+  });
+  it('keeps other blocks when one is opened, and respects breaks', () => {
+    const two = block(block(a, { from: TUE, to: TUE, hours: { start: 540, end: 600 }, note: 'x' }), { from: TUE, to: TUE, hours: { start: 700, end: 800 }, note: '' });
+    expect(blockedOn(TUE, two)).toEqual([{ start: 540, end: 600 }, { start: 700, end: 720 }, { start: 780, end: 800 }]);
+    const one = unblock(two, TUE, { start: 540, end: 600 });
+    expect(blockedOn(TUE, one)).toEqual([{ start: 700, end: 720 }, { start: 780, end: 800 }]);
+    expect(one.overrides[0].note).toBe('x');
+  });
+  it('changes nothing outside open hours', () => expect(cut({ start: 60, end: 120 })).toEqual(a));
+  it('shows nothing as blocked on special days with longer hours', () => expect(blockedOn(MON, { ...a, overrides: [{ date: MON, windows: [{ start: 480, end: 1200 }], note: '' }] })).toEqual([]));
 });

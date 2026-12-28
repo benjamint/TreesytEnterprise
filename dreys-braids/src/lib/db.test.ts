@@ -89,7 +89,7 @@ describe.runIf(url)('database', () => {
       const step = [15, 30, 60][rnd(3)];
       const availability = { ...seedAvailability, step, buffer: rnd(3) * 15, minNoticeHours: rnd(80), maxDaysAhead: 5 + rnd(8), maxPerDay: 1 + rnd(3),
         weekly: seedAvailability.weekly.map(() => (rnd(5) ? [{ start: 480 + rnd(4) * 20, end: 760 }, { start: 800, end: 1100 + rnd(5) * 30 }].slice(rnd(2)) : [])),
-        overrides: [{ date: THU, windows: rnd(2) ? [] : [{ start: 600, end: 900 }], note: '' }] };
+        overrides: [{ date: THU, windows: rnd(3) ? (rnd(2) ? [{ start: 480, end: 690 }, { start: 780, end: 1200 }] : [{ start: 600, end: 900 }]) : [], note: '' }] };
       const bookings = Array.from({ length: 6 }, (_, i) => ({
         id: `00000000-0000-0000-0000-00000000000${i}`, date: addDays(MON, rnd(7) - 2), start: 480 + rnd(20) * 30, minutes: 60 + rnd(5) * 30, status: ['pending', 'confirmed', 'cancelled', 'completed'][rnd(4)],
       })) as Booking[];

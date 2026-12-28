@@ -1,7 +1,7 @@
 import type { Booking, Settings } from './types';
 
 /** Shrinks a photo in the browser before it is stored. */
-export async function readPhoto(file: File, max = 1000): Promise<string> {
+export async function readPhoto(file: File, max = 1400): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('That file is not a photo.');
   let bmp: ImageBitmap;
   try {
@@ -39,6 +39,6 @@ export function icsFor(b: Booking, s: Settings, title: string) {
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART;TZID=${s.timeZone}:${stamp(b.start)}`, `DTEND;TZID=${s.timeZone}:${stamp(b.start + b.minutes)}`,
     `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(b.ref)}`,
-    ...(b.status === 'confirmed' && s.address ? [`LOCATION:${esc(s.address)}`] : []), 'END:VEVENT', 'END:VCALENDAR',
+    ...(b.status === 'confirmed' && b.address ? [`LOCATION:${esc(b.address)}`] : []), 'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
 }

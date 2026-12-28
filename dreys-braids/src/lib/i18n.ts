@@ -16,7 +16,7 @@ const en = {
     home: 'styles, prices and booking', homeText: 'Browse braiding styles, see the full price and time, and book your appointment online.',
     styles: 'Styles and prices', book: 'Book', find: 'Find my booking', booking: 'Your booking', policies: 'Policies',
   },
-  common: { loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
+  common: { failed: "That didn't go through. Check your connection and try again.", offline: "We can't load this right now", retry: 'Try again', loading: 'Loading…', close: 'Close', from: (p: string) => `From ${p}`, styles: (n: number) => plural(n, 'style', 'styles'), remove: 'Remove' },
   nav: { main: 'Main', styles: 'Styles', policies: 'Policies', booking: 'My booking', book: 'Book', open: 'Open menu', close: 'Close menu', switchTo: 'Magyar', studio: 'Studio', hours: 'Hours', closed: 'Closed' },
   home: {
     browse: 'Browse styles', book: 'Book now', heroAlt: 'Long red braids seen from behind', howAlt: 'A braider parting and braiding hair by hand',
@@ -76,7 +76,7 @@ const hu: typeof en = {
     home: 'frizurák, árak és időpontfoglalás', homeText: 'Nézd meg a fonott frizurákat a teljes árral és időtartammal, és foglalj időpontot online.',
     styles: 'Frizurák és árak', book: 'Foglalás', find: 'Foglalásom keresése', booking: 'A foglalásod', policies: 'Szabályzat',
   },
-  common: { loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },
+  common: { failed: 'Ez most nem sikerült. Ellenőrizd az internetkapcsolatot, és próbáld újra.', offline: 'Ez most nem tölthető be', retry: 'Újra', loading: 'Betöltés…', close: 'Bezárás', from: (p) => `${p}-tól`, styles: (n) => `${n} frizura`, remove: 'Eltávolítás' },
   nav: { main: 'Főmenü', styles: 'Frizurák', policies: 'Szabályzat', booking: 'Foglalásom', book: 'Foglalás', open: 'Menü megnyitása', close: 'Menü bezárása', switchTo: 'English', studio: 'Stúdió', hours: 'Nyitvatartás', closed: 'Zárva' },
   home: {
     browse: 'Frizurák megtekintése', book: 'Időpontot foglalok', heroAlt: 'Hosszú, piros fonatok hátulról', howAlt: 'Fonás közben: kézzel választott és font tincsek',

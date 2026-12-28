@@ -1,14 +1,16 @@
 'use client';
 import { CalendarPlus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { download, icsFor } from '@/lib/browser';
+import { ApiError, cancelBooking, getBooking, rescheduleBooking } from '@/lib/api';
 import { canChange, holdsSlot } from '@/lib/engine';
 import { money, time } from '@/lib/format';
 import { own } from '@/lib/i18n';
 import { useI18n } from '@/lib/use-i18n';
-import { useNow, useReady, useStore } from '@/lib/store';
+import { useNow, useStore } from '@/lib/store';
+import type { Booking } from '@/lib/types';
 import { WhatsAppLink } from './site-shell';
 import { TimePicker, type Slot } from './time-picker';
 import { Button, ButtonLink, Dialog, Empty, Loading, StatusTag, TextField } from './ui';
@@ -32,20 +34,43 @@ export function FindBooking() {
 
 export function BookingView({ refCode }: { refCode: string }) {
   const { t, lang, href, duration, longDay } = useI18n();
-  const { bookings, settings, setStatus, reschedule } = useStore();
-  const ready = useReady();
+  const { settings, refresh } = useStore();
+  /** Undefined while loading, null when there is no such booking. */
+  const [b, setB] = useState<Booking | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
   const now = useNow();
   const isNew = useSearchParams().has('new');
   const [dialog, setDialog] = useState<'move' | 'cancel' | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
-  if (!ready) return <Loading />;
-  const b = bookings.find((x) => x.ref === refCode.toUpperCase());
+  useEffect(() => {
+    let on = true;
+    const load = () => getBooking(refCode).then((x) => { if (on) { setB(x); setFailed(false); } }, () => { if (on) setFailed(true); });
+    const back = () => { if (document.visibilityState === 'visible') void load(); };
+    void load();
+    document.addEventListener('visibilitychange', back);
+    return () => { on = false; document.removeEventListener('visibilitychange', back); };
+  }, [refCode]);
+  if (b === undefined) return failed ? <div className="wrap pt-12"><Empty title={t.common.offline}><Button className="mt-5" onClick={() => window.location.reload()}>{t.common.retry}</Button></Empty></div> : <Loading />;
   if (!b) return <div className="wrap pt-12"><Empty title={t.booking.missing}><p>{t.booking.missingText}</p><ButtonLink href={href('/booking')} className="mt-5">{t.booking.again}</ButtonLink></Empty></div>;
 
   const names = (lang === 'hu' && b.hu) || b;
   const editable = canChange(b, now, settings.cancelNoticeHours);
   const title = b.status === 'cancelled' ? t.booking.cancelled : b.status === 'pending' ? (isNew ? t.booking.sent : t.booking.waiting) : b.status === 'confirmed' ? t.booking.booked : t.booking.yours;
   const text = b.status === 'pending' ? t.booking.pendingText : b.status === 'confirmed' ? t.booking.confirmedText : '';
+
+  const change = async (work: () => Promise<Booking>, done: string) => {
+    try {
+      setB(await work());
+      setDialog(null);
+      toast.success(done);
+    } catch (e) {
+      const problem = e instanceof ApiError ? e.problem : 'failed';
+      toast.error(problem === 'taken' ? t.book.taken : problem === 'too_late' ? t.booking.late(settings.cancelNoticeHours) : t.common.failed);
+      setSlot(null);
+      if (problem === 'too_late') { setDialog(null); setB(await getBooking(b.ref).catch(() => b)); }
+    }
+    await refresh().catch(() => {});
+  };
 
   return (
     <div className="wrap max-w-2xl pt-10 md:pt-16">
@@ -61,7 +86,7 @@ export function BookingView({ refCode }: { refCode: string }) {
           <div><dt>{t.book.time}</dt><dd>{duration(b.minutes)}</dd></div>
           <div><dt>{t.book.total}</dt><dd>{money(b.price, settings.currency)}</dd></div>
           {b.deposit > 0 && <div><dt>{t.book.deposit}</dt><dd>{money(b.deposit, settings.currency)}</dd></div>}
-          {b.status === 'confirmed' && settings.address && <div><dt>{t.booking.address}</dt><dd>{settings.address}</dd></div>}
+          {b.address && <div><dt>{t.booking.address}</dt><dd>{b.address}</dd></div>}
           <div><dt>{t.booking.reference}</dt><dd className="font-bold tracking-widest">{b.ref}</dd></div>
         </dl>
       </div>
@@ -78,13 +103,11 @@ export function BookingView({ refCode }: { refCode: string }) {
 
       <Dialog wide open={dialog === 'move'} onClose={() => setDialog(null)} title={t.booking.moveTitle}>
         <TimePicker minutes={b.minutes} ignoreId={b.id} value={slot} onPick={setSlot} />
-        <Button className="mt-6 w-full" disabled={!slot} onClick={() => {
-          if (slot && reschedule(b.id, slot.date, slot.start)) { toast.success(t.booking.moved); setDialog(null); } else { setSlot(null); toast.error(t.book.taken); }
-        }}>{slot ? t.booking.moveTo(longDay(slot.date), time(slot.start)) : t.detail.choose}</Button>
+        <Button className="mt-6 w-full" disabled={!slot} onClick={() => slot && change(() => rescheduleBooking(b.ref, slot.date, slot.start), t.booking.moved)}>{slot ? t.booking.moveTo(longDay(slot.date), time(slot.start)) : t.detail.choose}</Button>
       </Dialog>
       <Dialog open={dialog === 'cancel'} onClose={() => setDialog(null)} title={t.booking.cancelTitle}>
         <p className="text-soft">{t.booking.cancelText(names.styleName, longDay(b.date), time(b.start))}</p>
-        <div className="mt-6 flex flex-wrap gap-2"><Button variant="danger" onClick={() => { setStatus(b.id, 'cancelled'); setDialog(null); toast.success(t.booking.cancelledToast); }}>{t.booking.cancel}</Button><Button variant="ghost" onClick={() => setDialog(null)}>{t.booking.keepIt}</Button></div>
+        <div className="mt-6 flex flex-wrap gap-2"><Button variant="danger" onClick={() => change(() => cancelBooking(b.ref), t.booking.cancelledToast)}>{t.booking.cancel}</Button><Button variant="ghost" onClick={() => setDialog(null)}>{t.booking.keepIt}</Button></div>
       </Dialog>
     </div>
   );

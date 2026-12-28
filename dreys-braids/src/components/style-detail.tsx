@@ -38,7 +38,7 @@ function Detail({ style }: { style: Style }) {
   const { t, lang, href: to, day, duration } = useI18n();
   const name = own(style, 'name', lang);
   const hairNote = own(style, 'hairNote', lang);
-  const { settings, categories, styles, availability, bookings } = useStore();
+  const { settings, categories, styles, availability, taken } = useStore();
   const ready = useReady();
   const now = useNow();
   const [sel, setSel] = useState(() => defaultSelection(style));
@@ -46,7 +46,7 @@ function Detail({ style }: { style: Style }) {
   const q = useQuote(style, sel);
   const deposit = depositFor(q.price, settings);
   const category = categories.find((c) => c.id === style.categoryId);
-  const openings = ready ? nextOpenings({ minutes: q.minutes, availability, bookings, now }, 3) : [];
+  const openings = ready ? nextOpenings({ minutes: q.minutes, availability, bookings: taken, now }, 3) : [];
   const more = styles.filter((s) => s.live && s.id !== style.id).sort((a, b) => Number(b.categoryId === style.categoryId) - Number(a.categoryId === style.categoryId)).slice(0, 4);
   const href = to(`/book?${toQuery(style, sel)}`);
 

@@ -14,10 +14,10 @@ const shiftMonth = (first: string, n: 1 | -1) => monthOf(addDays(first, n > 0 ? 
 
 /** Month calendar plus start times. Render only once the store is ready. */
 export function TimePicker({ minutes, value, onPick, ignoreId }: { minutes: number; value: Slot | null; onPick: (s: Slot | null) => void; ignoreId?: string }) {
-  const { availability, bookings } = useStore();
+  const { availability, taken } = useStore();
   const { t: tr, duration, longDay, month: monthName } = useI18n();
   const now = useNow();
-  const q = { minutes, availability, bookings, now, ignoreId };
+  const q = { minutes, availability, bookings: taken, now, ignoreId };
   const [first] = nextOpenings(q, 1);
   const [picked, setPicked] = useState<string | null>(value?.date ?? null);
   const date = picked ?? first?.date ?? now.date;

@@ -1,4 +1,4 @@
-import type { Availability, Booking, Option, Selection, Settings, Style, Window } from './types';
+import type { Availability, Option, Selection, Settings, Style, Taken, Window } from './types';
 
 // ---- Dates: plain YYYY-MM-DD strings, so nothing shifts when the client is in another time zone ----
 
@@ -54,13 +54,13 @@ export function depositFor(price: number, s: Pick<Settings, 'depositType' | 'dep
 // ---- Availability ----
 
 /** Bookings that hold a place in the calendar. A pending request holds its slot until it is declined. */
-export const holdsSlot = (b: Booking) => b.status === 'pending' || b.status === 'confirmed';
+export const holdsSlot = (b: Pick<Taken, 'status'>) => b.status === 'pending' || b.status === 'confirmed';
 
 export function windowsFor(date: string, a: Availability): Window[] {
   return a.overrides.find((o) => o.date === date)?.windows ?? a.weekly[weekday(date)] ?? [];
 }
 
-type SlotQuery = { date: string; minutes: number; availability: Availability; bookings: Booking[]; now: Now; ignoreId?: string };
+type SlotQuery = { date: string; minutes: number; availability: Availability; bookings: Taken[]; now: Now; ignoreId?: string };
 
 export type DayState = { slots: number[]; reason: 'open' | 'closed' | 'full' | 'too_long' | 'outside' };
 
@@ -104,7 +104,7 @@ export function nextOpenings(q: Omit<SlotQuery, 'date'>, count: number): { date:
 export const longestWindow = (a: Availability) => Math.max(0, ...a.weekly.flat().map((w) => w.end - w.start));
 
 /** Free cancellation or rescheduling is still possible. */
-export function canChange(b: Booking, now: Now, noticeHours: number) {
+export function canChange(b: Taken, now: Now, noticeHours: number) {
   return holdsSlot(b) && daysBetween(now.date, b.date) * 1440 + b.start - now.minutes >= noticeHours * 60;
 }
 

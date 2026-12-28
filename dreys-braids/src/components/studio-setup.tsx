@@ -6,9 +6,11 @@ import { toast } from 'sonner';
 import { download } from '@/lib/browser';
 import { holdsSlot } from '@/lib/engine';
 import { WEEKDAYS, longDay, money, time } from '@/lib/format';
-import { useNow, useOrigin, useStore } from '@/lib/store';
+import { useNow, useOrigin } from '@/lib/store';
+import { attempt, auth, useStudio } from '@/lib/studio-store';
 import { localPath, own, type Lang } from '@/lib/i18n';
 import type { Availability, Settings, Window } from '@/lib/types';
+import { NewPassword } from './studio-login';
 import { PageTitle } from './studio-shell';
 import { shareLink } from './style-detail';
 import { Button, IconButton, NumberField, Select, TextArea, TextField, Toggle } from './ui';
@@ -37,7 +39,7 @@ function Windows({ list, onChange, label }: { list: Window[]; onChange: (w: Wind
 }
 
 export function AvailabilityPage() {
-  const { availability, saveAvailability, bookings } = useStore();
+  const { availability, saveAvailability, bookings } = useStudio();
   const now = useNow();
   const [a, setA] = useState<Availability>(availability);
   const [date, setDate] = useState('');
@@ -84,13 +86,13 @@ export function AvailabilityPage() {
           <Select label="Offer start times every" value={a.step} onChange={(e) => set({ step: Number(e.target.value) })}>{[15, 30, 60, 120].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : m === 60 ? 'hour' : '2 hours'}</option>)}</Select>
         </div>
       </section>
-      <div className="sticky bottom-15 z-20 mt-10 border-t bg-paper py-4 md:bottom-0"><Button disabled={bad || a === availability} onClick={() => { const sorted = { ...a, weekly: a.weekly.map((w) => [...w].sort((x, y) => x.start - y.start)) }; saveAvailability(sorted); setA(sorted); toast.success('Hours saved'); }}>Save hours</Button></div>
+      <div className="sticky bottom-15 z-20 mt-10 border-t bg-paper py-4 md:bottom-0"><Button disabled={bad || a === availability} onClick={async () => { const sorted = { ...a, weekly: a.weekly.map((w) => [...w].sort((x, y) => x.start - y.start)) }; if (!await attempt(() => saveAvailability(sorted))) return; setA(sorted); toast.success('Hours saved'); }}>Save hours</Button></div>
     </div>
   );
 }
 
 export function SharePage() {
-  const { settings, styles, categories } = useStore();
+  const { settings, styles, categories } = useStudio();
   const origin = useOrigin();
   const [path, setPath] = useState('/');
   const [lang, setLang] = useState<Lang>('hu');
@@ -128,7 +130,7 @@ export function SharePage() {
 const CURRENCIES = ['HUF', 'EUR', 'USD', 'CAD', 'GBP', 'GHS', 'NGN', 'KES', 'ZAR', 'XOF', 'AED', 'AUD', 'JMD'];
 
 export function SettingsPage() {
-  const { settings, saveSettings } = useStore();
+  const { settings, saveSettings } = useStudio();
   const [s, setS] = useState<Settings>(settings);
   const set = (p: Partial<Settings>) => setS({ ...s, ...p });
   const setHu = (p: NonNullable<Settings['hu']>) => set({ hu: { ...s.hu, ...p } });
@@ -159,7 +161,8 @@ export function SettingsPage() {
         {s.policies.map((p, i) => <div key={i} className="space-y-3 border-b pb-6"><div className="flex items-end gap-2"><div className="flex-1"><TextField label="Title" value={p.title} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)) })} /></div><IconButton label={`Remove ${p.title || 'policy'}`} onClick={() => set({ policies: s.policies.filter((_, k) => k !== i) })}><Trash2 size={18} /></IconButton></div><TextArea label="Wording" rows={2} value={p.body} onChange={(e) => set({ policies: s.policies.map((x, k) => (k === i ? { ...x, body: e.target.value } : x)) })} /><TextField label="Title in Hungarian" lang="hu" value={p.hu?.title ?? ''} onChange={(e) => setPolicyHu(i, { title: e.target.value })} /><TextArea label="Wording in Hungarian" lang="hu" rows={2} value={p.hu?.body ?? ''} onChange={(e) => setPolicyHu(i, { body: e.target.value })} /></div>)}
         <Button variant="secondary" onClick={() => set({ policies: [...s.policies, { title: '', body: '' }] })}><Plus size={18} />Add policy</Button></div>
       </section>
-      <div className="sticky bottom-15 z-20 border-t bg-paper py-4 md:bottom-0"><Button disabled={!s.name.trim() || s === settings} onClick={() => { const clean = { ...s, name: s.name.trim(), policies: s.policies.filter((p) => p.title.trim() && p.body.trim()) }; saveSettings(clean); setS(clean); toast.success('Settings saved'); }}>Save settings</Button></div>
+      <div className="sticky bottom-15 z-20 border-t bg-paper py-4 md:bottom-0"><Button disabled={!s.name.trim() || s === settings} onClick={async () => { const clean = { ...s, name: s.name.trim(), policies: s.policies.filter((p) => p.title.trim() && p.body.trim()) }; if (!await attempt(() => saveSettings(clean))) return; setS(clean); toast.success('Settings saved'); }}>Save settings</Button></div>
+      <section className="max-w-sm border-t pt-10"><h2 className={H}>Your login</h2><NewPassword /><Button variant="ghost" className="mt-6 -ml-5" onClick={() => auth.signOut()}>Sign out</Button></section>
     </div>
   );
 }

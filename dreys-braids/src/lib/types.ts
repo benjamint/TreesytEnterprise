@@ -26,13 +26,14 @@ export type Style = {
   hairNote?: string;
   /** How the client should arrive. */
   prep: string;
-  /** First photo is the cover. Data URLs for now, Supabase Storage URLs later. */
+  /** First photo is the cover. A new one is a data URL until the style is saved. */
   photos: string[];
   /** Illustration shown until real photos are uploaded. */
   pattern: Pattern;
   tone: HairCode;
   live: boolean;
   featured: boolean;
+  position?: number;
 } & Hu<'name' | 'summary' | 'description' | 'prep' | 'hairNote'>;
 
 /** Minutes from midnight, in the studio's own time zone. */
@@ -75,14 +76,19 @@ export type Booking = {
   start: number;
   client: Client;
   notes: string;
+  /** File name of the client's inspiration photo; only the owner can open it. */
   photo: string | null;
   status: BookingStatus;
   createdAt: string;
-  sample?: boolean;
   /** The language the client booked in, for messages to them. */
   lang?: 'en' | 'hu';
   hu?: { styleName: string; sizeName: string; lengthName: string; addOnNames: string[] };
+  /** Sent to the client only while the booking is confirmed. */
+  address?: string;
 };
+
+/** The part of a booking the calendar needs. */
+export type Taken = Pick<Booking, 'id' | 'date' | 'start' | 'minutes' | 'status'>;
 
 export type Settings = {
   name: string;

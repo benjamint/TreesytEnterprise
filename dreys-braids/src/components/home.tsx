@@ -17,14 +17,14 @@ const BIG = 'text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.96] tracking-[
 
 export function Home() {
   const { t, lang, href, day, duration } = useI18n();
-  const { settings, styles, categories, availability, bookings } = useStore();
+  const { settings, styles, categories, availability, taken } = useStore();
   const ready = useReady();
   const now = useNow();
   const [limit, setLimit] = useState(3);
   const live = styles.filter((s) => s.live);
   const looks = [...live.filter((s) => s.featured), ...live.filter((s) => !s.featured)].slice(0, 8);
   const quickest = live.length ? Math.min(...live.map(fromMinutes)) : 0;
-  const openings = ready && live.length ? nextOpenings({ minutes: quickest, availability, bookings, now }, 3) : [];
+  const openings = ready && live.length ? nextOpenings({ minutes: quickest, availability, bookings: taken, now }, 3) : [];
   // Styles that fit the time a client has, the ones that use it best first.
   const fits = (h: number) => live.filter((s) => !h || fromMinutes(s) <= h * 60).sort((a, b) => fromMinutes(b) - fromMinutes(a));
   const limits = [2, 3, 4, 0].filter((h) => fits(h).length);

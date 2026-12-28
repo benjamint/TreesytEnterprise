@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { readPhoto } from '@/lib/browser';
+import { ApiError, createBooking } from '@/lib/api';
 import { dayState, depositFor, fromPrice } from '@/lib/engine';
 import { money, time } from '@/lib/format';
 import { own } from '@/lib/i18n';
@@ -57,13 +58,13 @@ const EMPTY = { name: '', phone: '', email: '', notes: '' };
 function Steps({ style }: { style: Style }) {
   const { t, lang, href, duration, longDay } = useI18n();
   const name = own(style, 'name', lang);
-  const { settings, availability, bookings, addBooking } = useStore();
+  const { settings, availability, taken, refresh } = useStore();
   const params = useSearchParams();
   const router = useRouter();
   const now = useNow();
   const [sel, setSel] = useState(() => fromQuery(style, params));
   const q = useQuote(style, sel);
-  const isFree = (s: Slot | null, minutes = q.minutes) => !!s && dayState({ date: s.date, minutes, availability, bookings, now }).slots.includes(s.start);
+  const isFree = (s: Slot | null, minutes = q.minutes) => !!s && dayState({ date: s.date, minutes, availability, bookings: taken, now }).slots.includes(s.start);
   const [slot, setSlot] = useState<Slot | null>(() => {
     const date = params.get('date') ?? '', start = Number(params.get('time') ?? NaN);
     return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(start) ? { date, start } : null;
@@ -94,7 +95,7 @@ function Steps({ style }: { style: Style }) {
   const err = (k: keyof typeof errors) => (tried ? errors[k] : '') || undefined;
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = () => {
+  const submit = async () => {
     if (!chosen) { setStep(1); return; }
     if (Object.values(errors).some(Boolean)) {
       setTried(true);
@@ -102,16 +103,19 @@ function Steps({ style }: { style: Style }) {
       return;
     }
     setSending(true);
-    const b = addBooking({
-      styleId: style.id, styleName: style.name, sizeName: q.size?.name ?? '', lengthName: q.length?.name ?? '', addOnNames: q.extras.map((x) => x.name), lang,
-      hu: { styleName: own(style, 'name', 'hu'), sizeName: q.size ? own(q.size, 'name', 'hu') : '', lengthName: q.length ? own(q.length, 'name', 'hu') : '', addOnNames: q.extras.map((x) => own(x, 'name', 'hu')) },
-      color: sel.color,
-      price: q.price, deposit, minutes: q.minutes, date: chosen.date, start: chosen.start,
-      client: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() }, notes: form.notes.trim(), photo,
-    });
-    if (b) { router.push(href(`/booking/${b.ref}?new=1`)); return; }
-    setSending(false); setSlot(null); setStep(1);
-    toast.error(t.book.taken);
+    try {
+      const b = await createBooking({
+        slug: style.slug, sizeId: q.size?.id ?? '', lengthId: q.length?.id ?? '', addOnIds: q.extras.map((x) => x.id), color: sel.color, date: chosen.date, start: chosen.start,
+        client: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() }, notes: form.notes.trim(), photo, lang,
+      });
+      router.push(href(`/booking/${b.ref}?new=1`));
+    } catch (e) {
+      setSending(false);
+      const taken = e instanceof ApiError && e.problem === 'taken';
+      toast.error(taken ? t.book.taken : t.common.failed);
+      await refresh().catch(() => {});
+      if (taken) { setSlot(null); setStep(1); }
+    }
   };
 
   const next = step === 0 ? { label: t.detail.choose, go: () => setStep(1), off: false }

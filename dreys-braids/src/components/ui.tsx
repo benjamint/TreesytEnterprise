@@ -1,7 +1,7 @@
 'use client';
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type MouseEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { useI18n } from '@/lib/use-i18n';
 import type { BookingStatus } from '@/lib/types';
 
@@ -18,8 +18,17 @@ export const buttonClass = ({ variant = 'primary', size = 'md' }: Look = {}, ext
   cx('inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors',
     { sm: 'min-h-9 px-3.5 text-sm', md: 'min-h-11 px-5 text-[15px]', lg: 'min-h-13 px-7 text-base' }[size], VARIANTS[variant], extra);
 
-export function Button({ variant, size, className, type = 'button', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & Look) {
-  return <button type={type} className={buttonClass({ variant, size }, className)} {...p} />;
+type Press = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick?: (e: MouseEvent<HTMLButtonElement>) => unknown };
+/** Can't be pressed again while the work its `onClick` started is still running. */
+export function Button({ variant, size, className, type = 'button', onClick, disabled, ...p }: Press & Look) {
+  const [busy, setBusy] = useState(false);
+  const press = async (e: MouseEvent<HTMLButtonElement>) => {
+    const work = onClick?.(e);
+    if (!(work instanceof Promise)) return;
+    setBusy(true);
+    try { await work; } finally { setBusy(false); }
+  };
+  return <button type={type} className={buttonClass({ variant, size }, className)} disabled={disabled || busy} aria-busy={busy || undefined} onClick={press} {...p} />;
 }
 export function ButtonLink({ variant, size, className, href, children }: Look & { className?: string; href: string; children: ReactNode }) {
   return <Link href={href} className={buttonClass({ variant, size }, className)}>{children}</Link>;

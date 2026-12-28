@@ -1,7 +1,6 @@
-import type { Availability, Booking, Category, Option, Settings, Style } from './types';
-import { addDays, depositFor, quote, windowsFor, type Now } from './engine';
+import type { Availability, Category, Option, Settings, Style } from './types';
 
-/** Sample catalog. Every price and time here is a placeholder to be edited in the studio. */
+/** The sample catalog the database started with (see supabase/seed.sql). Every price and time here is a placeholder to be edited in the studio. */
 
 export const seedCategories: Category[] = [
   { id: 'knotless', slug: 'knotless', name: 'Knotless', blurb: 'Feed-in roots that lie flat and feel light.', hu: { name: 'Knotless', blurb: 'Csomó nélküli tövek, amelyek laposak és könnyűek.' } },
@@ -130,27 +129,3 @@ export const seedSettings: Settings = {
     { title: 'Guests', body: 'Space is limited, so please come alone unless the appointment is for a child.', hu: { title: 'Kísérők', body: 'Kevés a hely, ezért kérjük, egyedül gyere, kivéve, ha gyereknek foglaltál.' } },
   ],
 };
-
-/** Illustrative bookings so the studio isn't empty on first look; removable in one click. */
-export function sampleBookings(now: Now): Booking[] {
-  const people = ['Ama', 'Jordan', 'Nia', 'Simone', 'Tasha', 'Imani', 'Renee', 'Zuri', 'Kemi', 'Maya'];
-  const plan: [number, string, Booking['status']][] = [
-    [-9, 'soft-locs', 'completed'], [-6, 'stitch-braids', 'completed'], [-4, 'classic-knotless', 'completed'], [-2, 'fulani-braids', 'no_show'],
-    [0, 'passion-twists', 'confirmed'], [1, 'classic-box-braids', 'confirmed'], [2, 'boho-knotless', 'pending'], [3, 'kids-beaded-braids', 'confirmed'],
-    [6, 'jumbo-box-braids', 'pending'], [8, 'classic-knotless', 'confirmed'],
-  ];
-  const used = new Set<string>();
-  return plan.map(([offset, slug, status], i) => {
-    const s = seedStyles.find((x) => x.slug === slug)!;
-    let date = addDays(now.date, offset);
-    while (!windowsFor(date, seedAvailability).length || used.has(date)) date = addDays(date, offset < 0 ? -1 : 1);
-    used.add(date);
-    const q = quote(s, { sizeId: s.sizes[0].id, lengthId: s.lengths[1].id, addOnIds: [], color: s.tone }, seedAddOns);
-    return {
-      id: `sample-${i}`, ref: `SAMPLE${i}`, sample: true, styleId: s.id, styleName: s.name, sizeName: q.size.name, lengthName: q.length.name, addOnNames: [],
-      color: s.tone, price: q.price, deposit: depositFor(q.price, seedSettings), minutes: q.minutes, date, start: windowsFor(date, seedAvailability)[0].start + 60,
-      client: { name: `${people[i]} (sample)`, phone: '555 0100', email: 'sample@example.com' },
-      notes: i === 6 ? 'First time getting boho. Can we keep the curls light at the front?' : '', photo: null, status, createdAt: new Date(0).toISOString(),
-    };
-  });
-}

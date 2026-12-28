@@ -2,9 +2,10 @@
 import { CalendarDays, Clock, ExternalLink, Home, Scissors, Settings, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useReady, useStore } from '@/lib/store';
+import { StudioStore, useStudio } from '@/lib/studio-store';
+import { StudioLogin } from './studio-login';
 import { Wordmark } from './site-shell';
-import { Button, Loading, cx } from './ui';
+import { Loading, cx } from './ui';
 
 const NAV = [
   ['/studio', 'Today', Home], ['/studio/bookings', 'Bookings', CalendarDays], ['/studio/styles', 'Styles', Scissors],
@@ -12,11 +13,13 @@ const NAV = [
 ] as const;
 
 export function StudioShell({ children }: { children: React.ReactNode }) {
+  return <StudioStore>{(access, done) => (access === 'in' ? <Shell>{children}</Shell> : <StudioLogin access={access} onDone={done} />)}</StudioStore>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const ready = useReady();
-  const pending = useStore((s) => s.bookings.filter((b) => b.status === 'pending').length);
-  const samples = useStore((s) => s.bookings.some((b) => b.sample));
-  const clear = useStore((s) => s.clearSamples);
+  const ready = useStudio((s) => s.ready);
+  const pending = useStudio((s) => s.bookings.filter((b) => b.status === 'pending').length);
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="hidden border-r bg-mist md:block">
@@ -33,12 +36,6 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="min-w-0 pb-28 md:pb-16">
         <header className="flex h-14 items-center justify-between border-b px-4 md:hidden"><Wordmark /><Link href="/" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-wine">View site<ExternalLink size={15} /></Link></header>
-        {ready && samples && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-honey-pale px-4 py-2 text-sm md:px-8">
-            <span>You are looking at sample bookings. Changes are saved in this browser only for now.</span>
-            <Button size="sm" variant="ghost" className="hover:bg-honey/30" onClick={clear}>Remove samples</Button>
-          </div>
-        )}
         <main className="mx-auto max-w-6xl px-4 pt-6 md:px-8 md:pt-10">{ready ? children : <Loading />}</main>
       </div>
       <nav aria-label="Studio" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">

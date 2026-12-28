@@ -1,11 +1,12 @@
 'use client';
 import { ChevronLeft, ChevronRight, Mail, Phone } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { addDays, holdsSlot, startOfWeek, windowsFor } from '@/lib/engine';
 import { HAIR, day, duration, longDay, money, time } from '@/lib/format';
-import { useNow, useStore } from '@/lib/store';
+import { useNow } from '@/lib/store';
+import { attempt, inspirationUrl, useStudio } from '@/lib/studio-store';
 import type { Booking, BookingStatus } from '@/lib/types';
 import { PageTitle } from './studio-shell';
 import { TimePicker, type Slot } from './time-picker';
@@ -14,7 +15,7 @@ import { Button, Dialog, Empty, IconButton, StatusTag, TextField, cx } from './u
 const byTime = (a: Booking, b: Booking) => a.date.localeCompare(b.date) || a.start - b.start;
 
 function Row({ b, onOpen, showDate = true }: { b: Booking; onOpen: (id: string) => void; showDate?: boolean }) {
-  const currency = useStore((s) => s.settings.currency);
+  const currency = useStudio((s) => s.settings.currency);
   return (
     <button type="button" onClick={() => onOpen(b.id)} className="flex w-full items-center gap-4 border-b py-3.5 text-left last:border-0 hover:bg-mist sm:px-3">
       <span className="w-20 shrink-0 text-sm">{showDate && <span className="block font-semibold">{day(b.date, { month: 'short', day: 'numeric' })}</span>}<span className={showDate ? 'text-soft' : 'text-base font-semibold'}>{time(b.start)}</span></span>
@@ -25,8 +26,14 @@ function Row({ b, onOpen, showDate = true }: { b: Booking; onOpen: (id: string) 
   );
 }
 
+function Inspiration({ name }: { name: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => { let on = true; inspirationUrl(name).then((u) => { if (on) setSrc(u); }, () => {}); return () => { on = false; }; }, [name]);
+  return src ? <img src={src} alt="Client's inspiration" className="max-h-72 rounded-xl" /> : <span className="block size-40 rounded-xl bg-mist" />;
+}
+
 function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { bookings, settings, setStatus, reschedule } = useStore();
+  const { bookings, settings, setStatus, moveBooking } = useStudio();
   const now = useNow();
   const [moving, setMoving] = useState(false);
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -34,10 +41,10 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
   const close = () => { setMoving(false); setSlot(null); onClose(); };
   if (!b) return null;
   const started = b.date < now.date || (b.date === now.date && b.start <= now.minutes);
-  const update = (status: BookingStatus, msg: string) => {
+  const update = async (status: BookingStatus, msg: string) => {
     const before = b.status;
-    setStatus(b.id, status);
-    toast.success(msg, { action: { label: 'Undo', onClick: () => setStatus(b.id, before) } });
+    if (!await attempt(() => setStatus(b.id, status))) return;
+    toast.success(msg, { action: { label: 'Undo', onClick: () => void attempt(() => setStatus(b.id, before)) } });
     close();
   };
   return (
@@ -46,9 +53,12 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
         <>
           <TimePicker minutes={b.minutes} ignoreId={b.id} value={slot} onPick={setSlot} />
           <div className="mt-6 flex gap-2">
-            <Button disabled={!slot} onClick={() => {
-              if (!slot || !reschedule(b.id, slot.date, slot.start)) { toast.error('That time is no longer free.'); return; }
-              setStatus(b.id, b.status); toast.success('Appointment moved'); close();
+            <Button disabled={!slot} onClick={async () => {
+              if (!slot) return;
+              let free = false;
+              if (!await attempt(async () => { free = await moveBooking(b.id, slot.date, slot.start); })) return;
+              if (!free) { setSlot(null); toast.error('That time is no longer free.'); return; }
+              toast.success('Appointment moved'); close();
             }}>{slot ? `Move to ${day(slot.date)}, ${time(slot.start)}` : 'Choose a time'}</Button>
             <Button variant="ghost" onClick={() => setMoving(false)}>Back</Button>
           </div>
@@ -63,7 +73,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
             <div><dt>Reference</dt><dd>{b.ref}</dd></div>
             {b.lang && <div><dt>Booked in</dt><dd>{b.lang === 'hu' ? 'Hungarian' : 'English'}</dd></div>}
             {b.notes && <div className="sm:col-span-2"><dt>Notes</dt><dd className="whitespace-pre-wrap">{b.notes}</dd></div>}
-            {b.photo && <div className="sm:col-span-2"><dt className="mb-1">Inspiration</dt><dd><img src={b.photo} alt="Client's inspiration" className="max-h-72 rounded-xl" /></dd></div>}
+            {b.photo && <div className="sm:col-span-2"><dt className="mb-1">Inspiration</dt><dd><Inspiration name={b.photo} /></dd></div>}
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
             <a href={`tel:${b.client.phone.replace(/[^+\d]/g, '')}`} className="inline-flex min-h-11 items-center gap-2 pr-4 font-semibold text-wine"><Phone size={17} />{b.client.phone}</a>
@@ -81,7 +91,7 @@ function BookingDialog({ id, onClose }: { id: string | null; onClose: () => void
 }
 
 export function Today() {
-  const { bookings, settings, availability, styles } = useStore();
+  const { bookings, settings, availability, styles } = useStudio();
   const now = useNow();
   const [open, setOpen] = useState<string | null>(null);
   const today = bookings.filter((b) => b.date === now.date && b.status !== 'cancelled').sort(byTime);
@@ -115,7 +125,7 @@ export function Today() {
 const TABS = [['upcoming', 'Upcoming'], ['pending', 'Requests'], ['past', 'Past'], ['cancelled', 'Cancelled']] as const;
 
 export function Bookings() {
-  const { bookings } = useStore();
+  const { bookings } = useStudio();
   const now = useNow();
   const [view, setView] = useState<'week' | 'list'>('week');
   const [open, setOpen] = useState<string | null>(null);
@@ -144,7 +154,7 @@ export function Bookings() {
 }
 
 function Week({ onOpen }: { onOpen: (id: string) => void }) {
-  const { bookings, availability } = useStore();
+  const { bookings, availability } = useStudio();
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const first = addDays(startOfWeek(now.date), offset * 7);

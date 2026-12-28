@@ -7,16 +7,17 @@ import { toast } from 'sonner';
 import { readPhoto } from '@/lib/browser';
 import { fromMinutes, fromPrice, longestWindow, uniqueSlug } from '@/lib/engine';
 import { HAIR, HAIR_CODES, duration, money } from '@/lib/format';
-import { newId, useStore } from '@/lib/store';
+import { attempt, useStudio } from '@/lib/studio-store';
 import type { Category, HairCode, Option, Pattern, Style } from '@/lib/types';
 import { StyleImage } from './braid-art';
 import { PageTitle } from './studio-shell';
 import { Button, ButtonLink, Dialog, Empty, IconButton, NumberField, Select, TextArea, TextField, Toggle, cx } from './ui';
 
+const newId = () => crypto.randomUUID();
 const copy = async (url: string) => { try { await navigator.clipboard.writeText(url); toast.success('Link copied'); } catch { toast.error('Could not copy the link.'); } };
 
 export function StylesPage() {
-  const { styles, categories, addOns, settings, saveStyle, moveStyle, saveCategories, saveAddOns } = useStore();
+  const { styles, categories, addOns, settings, saveStyle, moveStyle, saveCategories, saveAddOns } = useStudio();
   const [tab, setTab] = useState<'styles' | 'categories' | 'extras'>('styles');
   const [cat, setCat] = useState('');
   const shown = styles.filter((s) => !cat || s.categoryId === cat);
@@ -38,9 +39,9 @@ export function StylesPage() {
                   <span className="min-w-0"><span className="flex items-center gap-1.5 font-semibold group-hover:text-wine">{s.name}{s.featured && <Star size={14} className="fill-honey text-honey" aria-label="Featured" />}</span><span className="block text-sm text-soft">{categories.find((c) => c.id === s.categoryId)?.name ?? 'No category'}, from {money(fromPrice(s), settings.currency)}, {duration(fromMinutes(s))}</span></span>
                 </Link>
                 <div className="ml-auto flex items-center gap-1">
-                  {!cat && <><IconButton label={`Move ${s.name} up`} disabled={s === styles[0]} onClick={() => moveStyle(s.id, -1)}><ArrowUp size={18} /></IconButton><IconButton label={`Move ${s.name} down`} disabled={s === styles.at(-1)} onClick={() => moveStyle(s.id, 1)}><ArrowDown size={18} /></IconButton></>}
+                  {!cat && <><IconButton label={`Move ${s.name} up`} disabled={s === styles[0]} onClick={() => void attempt(() => moveStyle(s.id, -1))}><ArrowUp size={18} /></IconButton><IconButton label={`Move ${s.name} down`} disabled={s === styles.at(-1)} onClick={() => void attempt(() => moveStyle(s.id, 1))}><ArrowDown size={18} /></IconButton></>}
                   <IconButton label={`Copy link to ${s.name}`} onClick={() => copy(`${window.location.origin}/styles/${s.slug}`)}><Link2 size={18} /></IconButton>
-                  <Button size="sm" variant="secondary" className="w-20" aria-label={`${s.live ? 'Hide' : 'Show'} ${s.name}`} onClick={() => saveStyle({ ...s, live: !s.live })}>{s.live ? 'Hide' : 'Show'}</Button>
+                  <Button size="sm" variant="secondary" className="w-20" aria-label={`${s.live ? 'Hide' : 'Show'} ${s.name}`} onClick={() => attempt(() => saveStyle({ ...s, live: !s.live }))}>{s.live ? 'Hide' : 'Show'}</Button>
                 </div>
               </li>
             ))}
@@ -53,14 +54,15 @@ export function StylesPage() {
   );
 }
 
-function CategoryEditor({ initial, styles, onSave }: { initial: Category[]; styles: Style[]; onSave: (c: Category[]) => void }) {
+function CategoryEditor({ initial, styles, onSave }: { initial: Category[]; styles: Style[]; onSave: (c: Category[]) => Promise<void> }) {
   const [list, setList] = useState(initial);
   const edit = (id: string, p: Partial<Category>) => setList(list.map((c) => (c.id === id ? { ...c, ...p } : c)));
-  const save = () => {
+  const save = async () => {
     if (list.some((c) => !c.name.trim())) { toast.error('Give every category a name.'); return; }
     const done: Category[] = [];
     for (const c of list) done.push({ ...c, name: c.name.trim(), slug: c.slug || uniqueSlug(c.name, [...list, ...done].map((x) => x.slug)) });
-    onSave(done); setList(done); toast.success('Categories saved');
+    if (!await attempt(() => onSave(done))) return;
+    setList(done); toast.success('Categories saved');
   };
   return (
     <div className="max-w-3xl space-y-4">
@@ -96,13 +98,13 @@ function OptionRows({ list, onChange, currency, noun }: { list: Option[]; onChan
   );
 }
 
-function ExtrasEditor({ initial, onSave }: { initial: Option[]; onSave: (o: Option[]) => void }) {
+function ExtrasEditor({ initial, onSave }: { initial: Option[]; onSave: (o: Option[]) => Promise<void> }) {
   const [list, setList] = useState(initial);
-  const currency = useStore((s) => s.settings.currency);
+  const currency = useStudio((s) => s.settings.currency);
   return (
     <div className="max-w-3xl"><p className="mb-5 text-soft">Extras are shared across the menu. Choose which ones each style offers on its own page.</p>
       <OptionRows noun="Extra" list={list} onChange={setList} currency={currency} />
-      <Button className="mt-6" onClick={() => { if (list.some((o) => !o.name.trim())) { toast.error('Give every extra a name.'); return; } onSave(list); toast.success('Extras saved'); }}>Save extras</Button></div>
+      <Button className="mt-6" onClick={async () => { if (list.some((o) => !o.name.trim())) { toast.error('Give every extra a name.'); return; } if (await attempt(() => onSave(list))) toast.success('Extras saved'); }}>Save extras</Button></div>
   );
 }
 
@@ -113,7 +115,7 @@ const blank = (categoryId: string, addOnIds: string[]): Style => ({
 });
 
 export function StyleEditor({ id }: { id: string }) {
-  const { styles, categories, addOns } = useStore();
+  const { styles, categories, addOns } = useStudio();
   const [fresh] = useState(() => blank(categories[0]?.id ?? '', addOns.map((a) => a.id)));
   const existing = styles.find((s) => s.id === id);
   if (id !== 'new' && !existing) return <Empty title="This style was deleted"><ButtonLink href="/studio/styles" className="mt-4">Back to styles</ButtonLink></Empty>;
@@ -123,7 +125,7 @@ export function StyleEditor({ id }: { id: string }) {
 const PATTERNS: [Pattern, string][] = [['knotless', 'Knotless'], ['box', 'Box braids'], ['boho', 'Boho'], ['cornrows', 'Cornrows'], ['fulani', 'Fulani'], ['twists', 'Twists'], ['locs', 'Locs'], ['beads', 'Beaded']];
 
 function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
-  const { categories, addOns, settings, availability, saveStyle, deleteStyle } = useStore();
+  const { categories, addOns, settings, availability, saveStyle, deleteStyle } = useStudio();
   const router = useRouter();
   const [s, setS] = useState(initial);
   const [tried, setTried] = useState(false);
@@ -149,10 +151,10 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
     options: [...s.sizes, ...s.lengths].every((o) => o.name.trim()) ? '' : 'Give every size and length a name.',
     category: categories.some((c) => c.id === s.categoryId) ? '' : 'Choose a category.',
   };
-  const save = () => {
+  const save = async () => {
     const first = Object.values(errors).find(Boolean);
     if (first) { setTried(true); toast.error(first); return; }
-    saveStyle({ ...s, name: s.name.trim() });
+    if (!await attempt(() => saveStyle({ ...s, name: s.name.trim() }))) return;
     toast.success(isNew ? 'Style added' : 'Style saved');
     router.push('/studio/styles');
   };
@@ -217,7 +219,7 @@ function Editor({ initial, isNew }: { initial: Style; isNew: boolean }) {
       <div className="sticky bottom-15 z-20 mt-10 flex items-center gap-2 border-t bg-paper py-4 md:bottom-0">
         <Button onClick={save} disabled={busy || (!dirty && !isNew)}>{isNew ? 'Add style' : 'Save changes'}</Button>{!isNew && <Button variant="danger" className="ml-auto" onClick={() => setAsking(true)}><Trash2 size={17} />Delete</Button>}
       </div>
-      <Dialog open={asking} onClose={() => setAsking(false)} title={`Delete ${initial.name}?`}><p className="text-soft">It comes off the menu and its link stops working. Existing bookings are kept. To take it down for a while, hide it instead.</p><div className="mt-6 flex gap-2"><Button variant="danger" onClick={() => { deleteStyle(s.id); toast.success('Style deleted'); router.push('/studio/styles'); }}>Delete style</Button><Button variant="ghost" onClick={() => setAsking(false)}>Keep it</Button></div></Dialog>
+      <Dialog open={asking} onClose={() => setAsking(false)} title={`Delete ${initial.name}?`}><p className="text-soft">It comes off the menu and its link stops working. Existing bookings are kept. To take it down for a while, hide it instead.</p><div className="mt-6 flex gap-2"><Button variant="danger" onClick={async () => { if (!await attempt(() => deleteStyle(s.id))) return; toast.success('Style deleted'); router.push('/studio/styles'); }}>Delete style</Button><Button variant="ghost" onClick={() => setAsking(false)}>Keep it</Button></div></Dialog>
     </div>
   );
 }
